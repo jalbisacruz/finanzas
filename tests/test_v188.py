@@ -131,36 +131,26 @@ with app(ROOT,state=st(),routes=R,**PHONE) as pg:
 
     go_todo(pg)
     todo=pg.evaluate("(()=>{const c=document.getElementById('todocard');return c?c.innerText:''})()")
-    row=E("(()=>{const r=document.getElementById('v188tonycr');return r?r.innerText:''})()")
-    check('Por cobrar a Tony' in row and '55.26' in row.replace(',',''),'fila Por cobrar a Tony $55.26: '+row)
-    check('Pendientes de meses anteriores' in row and ('Nov' in row or 'nov' in row.lower()),'origen Nov + pendientes: '+row)
-    check('se resta en el cierre' in row.lower() and ('Dic' in row or 'dic' in row.lower()),'nota se resta en el cierre: '+row)
-    check('Cobrar' not in row and 'Transferir' not in row,'la fila de crédito no tiene botón de pago: '+row)
-    # la fila chiquita de v187 ya no está
-    check(not E("!!document.getElementById('v187note')"),'se quitó la nota chica de v187')
-    # Carlos sigue en su fila propia
-    check('Cobrar a Carlos' in todo and '23.48' in todo.replace(',','') and 'Pendientes de meses anteriores' in todo,'fila Cobrar a Carlos Nov 23.48: '+todo[:900])
-    # Cierre: total y origen, sin doble conteo (el 55.26 no se suma al 1903.67)
+    check(not E("!!document.getElementById('v188tonycr')") and not E("!!document.getElementById('v187note')"),
+          'ya no hay fila suelta de crédito ni la nota chica')
+    check(todo.count('Cobrar a Carlos')==0,'no queda la fila suelta de Carlos de Nov: '+todo[:900])
     check('Cierre' in todo and ('Dic' in todo or 'dic' in todo.lower()),'hay Cierre Dic')
     check('1,903.67' in todo or '1903.67' in todo.replace(',',''),'total a transferir 1,903.67: '+todo)
     check('1,958.93' in todo or '1958.93' in todo.replace(',','') ,'cuentas 1,958.93 en el cierre')
     check('compras de' in todo.lower() and ('Nov' in todo or 'nov' in todo.lower()) and '55.26' in todo.replace(',','')
           ,'cierre nombra el origen del crédito: '+todo)
-    # Carlos en el cierre: este mes 40 + pendiente Nov 23.48 = 63.48, el botón sigue siendo de este mes
-    brk=E("(()=>{const x=document.getElementById('v188carlosbrk');return x?x.innerText:''})()")
+    brk=E("(()=>{const x=document.getElementById('v188carlosbrk')||document.getElementById('v189carlos');return x?x.innerText:''})()")
     check('Este mes' in brk and ('40.00' in brk.replace(',','') or '$40' in brk),
           'cierre desglosa Este mes de Carlos: '+brk)
     check('Pendiente de' in brk and '23.48' in brk.replace(',','') and ('63.48' in brk.replace(',','') or '63,48' in brk),
           'cierre: Pendiente de Nov + total 63.48: '+brk)
-    # el monto grande de Carlos en Cierre sigue siendo este mes (40), no el total mezclado
     carlos_cierre=E("""()=>{
-      const rows=[...document.querySelectorAll('#todocard .row')];
-      const r=rows.find(x=>/Carlos te debe/.test(x.innerText||''));
+      const r=document.getElementById('v189carlos')||[...document.querySelectorAll('#todocard .row')].find(x=>/Carlos te debe/.test(x.innerText||''));
       const b=r&&r.querySelector('b');
       return {txt:r?r.innerText:'',amt:b?b.innerText:''};
     }""")
-    check('40.00' in carlos_cierre['amt'].replace(',','') or '40' in carlos_cierre['amt'],
-          'el monto de Cierre Carlos sigue siendo este mes: '+str(carlos_cierre))
+    check('63.48' in carlos_cierre['amt'].replace(',','') or '63,48' in carlos_cierre['amt'],
+          'el monto de Carlos es el total desglosado 63.48: '+str(carlos_cierre))
 
     mark(pg)
     pg.locator('#todocard').screenshot(path=os.path.join(SH,'v188-por-hacer-phone.png'))
