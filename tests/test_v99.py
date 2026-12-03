@@ -43,8 +43,9 @@ for lang in ['es','en']:
     # form
     d0=E("debAvail()")
     E("fabMenu()");pg.click('#fabxfer');pg.wait_for_timeout(150)
+    pg.select_option('#xc','💸 Envíos a familia');pg.wait_for_timeout(80)
     check(pg.locator('#xbl .xbrow').count()==1 and pg.locator('#xr').count()==0,'one line, no free text')
-    check(pg.locator('#xbl .xbn option').count()==len(E("S.recipients"))+2,'selector = beneficiaries only')
+    check(pg.locator('#xbl .xbn option').count()==len(E("S.recipients"))+2,'selector = beneficiaries only (remesas)')
     check(E("document.getElementById('xrt').value")=='','no rate yet')
     pg.fill('#xa','300');pg.fill('#xrt','320');check('96,000 CUP' in pg.inner_text('#xcupt'),'cup total')
     pg.locator('#xbl .xbrow').nth(0).locator('select').select_option('Mamá');pg.locator('#xbl .xbrow').nth(0).locator('.xba').fill('48000')
@@ -72,7 +73,7 @@ for lang in ['es','en']:
     pg.click('#xsave');pg.wait_for_timeout(150)
     y=E("L().personal[0]");check(y['cat']=='📦 Otros' and 'rate' not in y and y['benef']==[{'n':'Mamá','a':60}],y)
     # negative block
-    d1=E("debAvail()");E("fabMenu()");pg.click('#fabxfer');check(E("document.getElementById('xrt').value")=='320','rate remembered');pg.fill('#xa',str(d1+50));E("v=>{XB=[{n:'Mamá',a:v*320}];xbDraw()}",d1+50);pg.errors.clear();pg.click('#xsave');pg.wait_for_timeout(100)
+    d1=E("debAvail()");E("fabMenu()");pg.click('#fabxfer');pg.select_option('#xc','💸 Envíos a familia');pg.wait_for_timeout(80);check(E("document.getElementById('xrt').value")=='320','rate remembered');pg.fill('#xa',str(d1+50));E("v=>{XB=[{n:'Mamá',a:v*320}];xbDraw()}",d1+50);pg.errors.clear();pg.click('#xsave');pg.wait_for_timeout(100)
     check(any('negativ' in e for e in pg.errors) and abs(E("debAvail()")-d1)<0.01,'negative blocked');E("dlg().close()")
     hv=E("xHist('2026-10')");old=[h for h in hv if h['id']=='old98'][0];check(old['rate'] is None and 'cup' not in old['lines'][0],'old = USD only')
     # per person + history
