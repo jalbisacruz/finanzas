@@ -79,7 +79,7 @@ const ywNet=g=>r2(g*(1-PAY().ywWith/100));
 const wmG=h=>{const P=PAY();return r2(Math.min(h,P.wmOT)*P.wm+Math.max(0,h-P.wmOT)*P.wm*1.5)};
 const wmTax=g=>r2(g*PAY().wmWith/100),wmNet=g=>r2(g-wmTax(g));
 const wmWeek=d=>add(d,-((pd(d).getDay()-6+7)%7));   // sábado que abre la semana de Walmart
-const epIn=(a,b)=>typeof epAll==='function'?r2(epAll().filter(e=>e.date>a&&e.date<=b).reduce((t,e)=>t+(+e.amount||0),0)):0;
+const epIn=(a,b)=>typeof window.v183EpIn==='function'?window.v183EpIn(a,b):typeof epAll==='function'?r2(epAll().filter(e=>e.date>a&&e.date<=b).reduce((t,e)=>t+(+e.amount||0),0)):0;
 const ywWeek=d=>add(d,-((pd(d).getDay()-4+7)%7));   // jueves que abre la semana de pago
 const hrs=(a,b,job)=>daysIn(a,b).flatMap(x=>shifts(x)).filter(x=>x.job===job).reduce((t,x)=>t+paidMin(x)/60,0);
 // semanas de pago que tocan el período; si la semana cae a medias se prorratea por horas
