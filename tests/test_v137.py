@@ -7,7 +7,7 @@ def base():
     S=copy.deepcopy(FIX);S['cur']='2026-11'
     S['months']['2026-11']={'income':[{'id':'i1','name':'Débito','amount':1500,'role':'debit'}],'cards':copy.deepcopy(S['months']['2026-10'].get('cards') or []),'bills':[],'personal':[],'purchases':[],
       'events':[
-        {'id':'e1','type':'income','date':'2026-11-03','amount':40,'concept':'OnePay','desc':'EarlyPay del primer cheque','method':'deb'},
+        {'id':'e1','type':'income','date':'2026-11-03','amount':40,'concept':'OnePay','desc':'EarlyPay del primer cheque','method':'deb','applyTo':'same','applyPick':1},
         {'id':'w1','type':'income','date':'2026-11-05','amount':226.51,'concept':'🏪 Walmart','desc':'Walmart','method':'deb'},
         {'id':'e2','type':'income','date':'2026-11-08','amount':25.5,'concept':'⚡ OnePay','desc':'EarlyPay del siguiente','method':'deb'},
       ]}

@@ -29,6 +29,7 @@ function epDefaultPayday(d){
 }
 function epAssignedPayday(e){
   const d=e&&e.date||'';if(!d)return null;
+  if(typeof window.v185Assign==='function'){const r=window.v185Assign(e);if(r)return r}   // v185: una sola regla
   const p=epPaydayOnOrBefore(d);
   if(e.applyTo==='next'){
     if(!p)return typeof addD==='function'&&((S.wm&&S.wm.anchor)||WM_ANCHOR)?addD((S.wm&&S.wm.anchor)||WM_ANCHOR,0):null;
@@ -42,6 +43,7 @@ function epAssignedPayday(e){
 }
 function epSuggestNext(d){
   if(!d)return false;
+  if(typeof window.v185Suggest==='function'&&window.v185Suggest(d))return true;
   const p=epPaydayOnOrBefore(d),payday=p===d?d:null;
   const collected=typeof epCollectedPaydays==='function'?epCollectedPaydays():null;
   if(payday&&collected&&collected.has&&collected.has(payday))return true;
@@ -102,13 +104,15 @@ function epApplyHtml(cur,date){
       ?T('Este día ya tiene un cheque de Walmart cobrado. Si el adelanto es del próximo cheque, elige esa opción.')
       :T('Aún no hay un monto para el cheque de este período. Si sacaste el adelanto para el próximo cheque, elige esa opción.');
   }
+  const tg=typeof window.v185Hint==='function'?window.v185Hint(date):'';
+  if(tg)hint=tg;
   return `<div id="epapply" style="margin-top:10px">
     <div class="muted">${T('¿A qué cheque se aplica?')}</div>
     <div class="chips" id="epchips" style="margin-top:4px">
       <button type="button" class="chip ${on==='same'?'on':''}" data-v="same">${T('Al cheque de esta fecha')}</button>
       <button type="button" class="chip ${on==='next'?'on':''}" data-v="next">${T('Al próximo cheque')}</button>
     </div>
-    ${hint?`<div class="muted" id="ephint" style="margin-top:6px;line-height:1.35">${hint}</div>`:''}
+    ${hint?(hint.startsWith('<div')?hint:`<div class="muted" id="ephint" style="margin-top:6px;line-height:1.35">${hint}</div>`):''}
   </div>`;
 }
 function epBindChips(box){
@@ -119,6 +123,7 @@ function epBindChips(box){
     const b=ev.target.closest('[data-v]');if(!b)return;
     ev.preventDefault();
     chips.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));
+    chips.dataset.picked='1';   // v185: solo lo elegido a mano queda guardado y manda sobre la regla automática
   });
 }
 function epShowApply(which,date,cur){
@@ -129,8 +134,12 @@ function epShowApply(which,date,cur){
   const on=typeof epIs==='function'&&epIs(cat);
   if(!on){if(box)box.remove();return}
   const dt=date||(d.querySelector(which==='edit'?'#ef_':'#if_')||{}).value||(typeof today==='function'?today():'');
-  if(box)box.outerHTML=epApplyHtml(cur||(box.querySelector('.chip.on')||{}).dataset.v,dt);
-  else{
+  if(box){
+    const wasPicked=!!box.querySelector('#epchips[data-picked]');
+    const keep=wasPicked?(box.querySelector('.chip.on')||{}).dataset.v:(cur||null);
+    box.outerHTML=epApplyHtml(keep,dt);
+    if(wasPicked){const c2=d.querySelector('#epchips');if(c2)c2.dataset.picked='1'}
+  }else{
     const after=d.querySelector(which==='edit'?'#ef_':'#if_');
     const wrap=after&&after.closest('.grid')||d.querySelector('#isave,#esave');
     if(wrap)wrap.insertAdjacentHTML('beforebegin',epApplyHtml(cur,dt));
@@ -147,13 +156,15 @@ function epWatch(which,cur){
   if(dt&&!dt.dataset.v183){dt.dataset.v183='1';dt.addEventListener('change',()=>epShowApply(which,dt.value,cur))}
 }
 function epReadApply(){
-  const b=document.querySelector('#epchips .chip.on');
-  return b&&b.dataset.v||null;
+  const c=document.getElementById('epchips'),b=c&&c.querySelector('.chip.on');
+  return b?{v:b.dataset.v||null,picked:!!c.dataset.picked}:null;
 }
-function epWriteApply(e,v){
-  if(!e)return;
-  if(v==='next'||v==='same')e.applyTo=v;
-  else delete e.applyTo;
+function epWriteApply(e,a){
+  if(!e||!a)return;
+  const v=a.v;
+  if(a.picked&&(v==='next'||v==='same')){e.applyTo=v;e.applyPick=1;return}      // elección manual
+  // sin elegir: automático (v185). Solo se guarda «next» si la regla automática no lo cubre ya (p. ej. aún sin monto)
+  if(v==='next'&&!e.applyTo&&!(typeof window.v185Flips==='function'&&window.v185Flips(e.date)))e.applyTo='next';
 }
 
 if(typeof incDlg==='function'){
@@ -189,7 +200,7 @@ if(typeof incEdit==='function'){
     const r=prev.apply(this,arguments);
     try{
       const m=typeof findMonth==='function'&&findMonth('events',id),e=m&&m.events.find(x=>x.id===id);
-      const cur=e&&e.applyTo||null;
+      const cur=e?(e.applyTo==='next'?'next':(e.applyTo==='same'&&e.applyPick?'same':null)):null;
       if(e&&typeof epIs==='function'&&epIs(e.concept))epWatch('edit',cur);
     }catch(e){}
     return r;

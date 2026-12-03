@@ -64,7 +64,7 @@ with app(ROOT,state=dec(),routes=Ro,**PHONE) as pg:
           'ANTES se ven EarlyPay de noviembre: '+note)
 
 # ---------- DESPUÉS: noviembre no se lista; A cobrar igual; un EarlyPay de diciembre sí se ve ----------
-extra=[{'id':'ep01','type':'income','date':'2026-12-01','amount':10,'concept':'OnePay','desc':'EarlyPay dic','method':'deb'}]
+extra=[{'id':'ep01','type':'income','date':'2026-12-01','amount':10,'concept':'OnePay','desc':'EarlyPay dic','method':'deb','applyTo':'same','applyPick':1}]
 with app(ROOT,state=dec(extra=extra),routes=R,**PHONE) as pg:
     E=go(pg)
     check(E('CODE_V')>='v184','CODE_V')
@@ -81,7 +81,7 @@ with app(ROOT,state=dec(extra=extra),routes=R,**PHONE) as pg:
 
 
 # ---------- un EarlyPay de diciembre al próximo sí baja A cobrar; los de nov no ----------
-with app(ROOT,state=dec(extra=[{'id':'epn','type':'income','date':'2026-12-04','amount':50,'concept':'OnePay','desc':'nuevo','method':'deb','applyTo':'next'}],est=778.48),routes=R,**PHONE) as pg:
+with app(ROOT,state=dec(extra=[{'id':'epn','type':'income','date':'2026-12-01','amount':50,'concept':'OnePay','desc':'nuevo','method':'deb','applyTo':'next'}],est=778.48),routes=R,**PHONE) as pg:
     E=go(pg)
     check(abs(E("epCycleSum()")-50)<0.01,'diciembre applyTo next sí va al 17/12')
     check(abs(E("wmAmt('2026-12-17')")-728.48)<0.01,'A cobrar 778.48-50: '+str(E("wmAmt('2026-12-17')")))

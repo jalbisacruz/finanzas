@@ -5,8 +5,8 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SH=os.path.join
 S=copy.deepcopy(FIX);S['cur']='2026-11'
 S['months']['2026-11']={'income':[{'id':'i1','name':'Débito','amount':1500,'role':'debit'}],'cards':copy.deepcopy(S['months']['2026-10'].get('cards') or []),'bills':[],'personal':[],'purchases':[],
  'events':[
-  {'id':'p1','type':'income','date':'2026-11-02','amount':30,'concept':'OnePay','method':'deb'},
-  {'id':'p2','type':'income','date':'2026-11-04','amount':20,'concept':'OnePay','method':'deb'},
+  {'id':'p1','type':'income','date':'2026-11-02','amount':30,'concept':'OnePay','method':'deb','applyTo':'same','applyPick':1},
+  {'id':'p2','type':'income','date':'2026-11-04','amount':20,'concept':'OnePay','method':'deb','applyTo':'same','applyPick':1},
   {'id':'k1','type':'check','date':'2026-11-05','amount':531.60,'desc':'Cheque','checkId':'c1'},
   {'id':'w1','type':'income','date':'2026-11-05','amount':176.51,'concept':'🏪 Walmart','method':'deb'},
   {'id':'p3','type':'income','date':'2026-11-07','amount':25.5,'concept':'OnePay','method':'deb'},

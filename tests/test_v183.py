@@ -28,6 +28,7 @@ def dec(apply=None):
     S['months']['2026-12']['personal']=[];S['months']['2026-12']['purchases']=[]
     ep={'id':'ep3','type':'income','date':'2026-12-03','amount':87.31,'concept':'OnePay','desc':'EarlyPay','method':'deb'}
     if apply:ep['applyTo']=apply
+    if apply=='same':ep['applyPick']=1   # v185: «esta fecha» elegido a mano
     S['months']['2026-12']['events']=[
         {'id':'wm3','type':'income','date':'2026-12-03','amount':524.12,'concept':'🏪 Walmart','desc':'Walmart','method':'deb'},
         ep,
@@ -48,8 +49,8 @@ def go(pg):
     }""");pg.wait_for_timeout(300)
     return E
 
-# ---------- sin applyTo (regla de siempre): el 3/12 va al cheque ya cobrado; OnePay del 17/12 = 0 ----------
-with app(ROOT,state=dec(None),routes=R,**PHONE) as pg:
+# ---------- «Al cheque de esta fecha» elegido a mano (regla de siempre; sin elegir, v185 lo pasa al próximo): el 3/12 va al cheque ya cobrado; OnePay del 17/12 = 0 ----------
+with app(ROOT,state=dec('same'),routes=R,**PHONE) as pg:
     E=go(pg)
     check(E('CODE_V')>='v183','CODE_V')
     check(E("wmNext()")=='2026-12-17','próximo es 17/12')

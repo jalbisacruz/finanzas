@@ -83,7 +83,7 @@ with app(ROOT,now='2026-11-09T15:00:00',state=nov(),new_look=True) as pg:
     check('$134.50' not in w.split('A cobrar')[0] if 'A cobrar' in w else True,'el total no es el neto: '+w)
     check('Cobrado con OnePay' in w and '$65.50' in w,'OnePay: '+w)
     check('A cobrar' in w and '$134.50' in w,'A cobrar = diferencia: '+w)
-    check('EarlyPay' not in w,'ya no dice EarlyPay: '+w)
+    check('EarlyPay' not in '\n'.join(l for l in w.split('\n') if not l.startswith('⚡')),'ya no dice EarlyPay en el encabezado (v185 lista cada ⚡ debajo): '+w)
     check('jueves alternos' in w or '19' in w,'se queda la fecha: '+w)
     check(E("!!document.getElementById('wmadj')") and 'Ajustar' in E("document.getElementById('wmadj').textContent"),'botón Ajustar')
     E("()=>{const e=document.getElementById('herocard')||document.getElementById('wmhero');if(e)scrollTo(0,Math.max(0,e.getBoundingClientRect().top+scrollY-80))}")
