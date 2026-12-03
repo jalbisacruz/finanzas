@@ -152,7 +152,7 @@ with app(ROOT,state=st(),routes=R,**PHONE) as pg:
     # visible este mes
     E("()=>{tab='mov';render();const c=document.getElementById('todocard');if(c)c.classList.remove('col')}");pg.wait_for_timeout(250)
     todo=pg.inner_text('#todocard') if pg.locator('#todocard').count() else pg.inner_text('body')
-    check('Por cobrar Tony' in todo and '55.26' in todo.replace(',','') and ('Nov' in todo or 'noviembre' in todo.lower() or '11' in todo),
+    check(('Por cobrar a Tony' in todo or 'Por cobrar Tony' in todo) and '55.26' in todo.replace(',','') and ('Nov' in todo or 'noviembre' in todo.lower() or '11' in todo),
           'Por hacer muestra el crédito: '+todo[:800])
     E("()=>payDlg('tony','2026-12')");pg.wait_for_timeout(200)
     d12=pg.inner_text('#dlg')

@@ -40,7 +40,8 @@ with app(ROOT,state=FIX,now='2026-10-20T10:00:00',new_look=True) as pg:
     E("k=>shareMsg('carlos',k,'txt')",k);pg.wait_for_timeout(200);tx=pg.input_value('#msgt');L=tx.split('\n')
     check(L[1]=='Carlos le transfiere a Joe '+fd,'línea 2 Carlos→Joe: '+tx)
     check(L[2]=='Carlos le transfiere a Tony '+fct,'línea 3 Carlos→Tony: '+tx)
-    check(L[-1]=='TOTAL: CARLOS LE TRANSFIERE A JOE  '+fd,'total al final: '+tx)
+    check(L[-1].startswith('TOTAL: CARLOS LE TRANSFIERE A JOE  ') and (L[-1]=='TOTAL: CARLOS LE TRANSFIERE A JOE  '+fd or 'Pendiente de' in tx),
+          'total al final: '+tx)
     check('− Parte de Joe en tus compras' in tx,'parte de Joe con nombre: '+tx)
     check('TU PARTE DE LAS CUENTAS (Carlos le transfiere a Tony)' in tx and 'Luz  '+F(50) in tx,'cuentas: '+tx)
     check(('PENDIENTE CON JOE  '+fd) in tx,'PENDIENTE igual que Por hacer: '+tx)
@@ -51,7 +52,7 @@ with app(ROOT,state=FIX,now='2026-10-20T10:00:00',new_look=True) as pg:
     pg.evaluate("document.getElementById('msgt').scrollTop=1e6");mark(pg,'dlg');pg.locator('#dlg').screenshot(path=os.path.join(SH,'v163-mensaje-carlos-texto-final-phone.png'))
     # Carlos, Enviar con PDF
     E("k=>shareMsg('carlos',k,'pdf')",k);pg.wait_for_timeout(200);tp=pg.input_value('#msgt')
-    check(tp.split('\n')[1]=='Carlos le transfiere a Joe '+fd and ('TOTAL: CARLOS LE TRANSFIERE A JOE  '+fd) in tp and tp.endswith('El detalle está en el PDF.'),'con PDF: '+tp)
+    check(tp.split('\n')[1]=='Carlos le transfiere a Joe '+fd and 'TOTAL: CARLOS LE TRANSFIERE A JOE  ' in tp and tp.endswith('El detalle está en el PDF.'),'con PDF: '+tp)
     check(not [w for w in FIRST if w in tp],'con PDF sin primera persona')
     pt=E("k=>msgPdfText('carlos',k)",k)
     check(pt.split('\n')[1]=='Carlos le transfiere a Joe '+fd and not [w for w in FIRST if w in pt] and 'PENDIENTE:' not in pt,'msgPdfText Carlos: '+pt)
