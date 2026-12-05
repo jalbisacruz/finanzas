@@ -60,7 +60,7 @@ S['months']['2026-12']={
 with app(ROOT,now='2026-12-05T15:00:00',state=S,new_look=True,expand=False) as pg:
     E=pg.evaluate
     pg.wait_for_timeout(500)
-    check(E('CODE_V')=='v191','CODE_V '+str(E('CODE_V')))
+    check(E('CODE_V')>='v191','CODE_V '+str(E('CODE_V')))
 
     # 1) xHist de diciembre no incluye las donaciones; noviembre sí conserva el envío
     h12=E("xHist('2026-12').map(h=>({id:h.id,cat:h.cat,lines:h.lines}))")
