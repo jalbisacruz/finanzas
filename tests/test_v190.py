@@ -52,7 +52,7 @@ S['months']['2026-11']={
 with app(ROOT,now='2026-12-01T10:00:00',state=S,new_look=True,expand=False) as pg:
     E=pg.evaluate
     pg.wait_for_timeout(500)
-    check(E('CODE_V')=='v190','CODE_V '+str(E('CODE_V')))
+    ver=E('CODE_V');check(ver and int(str(ver).lstrip('v') or 0)>=190,'CODE_V '+str(ver))
 
     # 1) no se puede guardar una compra mixta si un ítem de envío no tiene beneficiario
     E("editP('p-mix')")
