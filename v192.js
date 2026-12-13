@@ -152,7 +152,7 @@ function fcData(o){
   pays.forEach((d,i)=>{
     const days=diffDays(prev,d),P={d,i,days,start:bal,lines:[]};
     // cheques
-    const lo=i===0?'0000-00-00':addDays(d,-7),yp=pend.filter(c=>c.date>lo&&c.date<=d),yw=yp.length?{a:rr(sm(yp,c=>c.amount)),est:false}:(lastYW>0?{a:rr(lastYW),est:true,last:rr(lastYW)}:null);
+    const lo=i===0?'0000-00-00':addDays(d,-7),yp=pend.filter(c=>c.date>lo&&c.date<=d),yw=yp.length?{a:rr(sm(yp,c=>c.amount)),est:false}:(lastYW>0?(()=>{const fx=window._v194&&lastChk?window._v194.scale(d,lastChk.date):1;return {a:rr(lastYW*fx),est:true,last:rr(lastYW),fx,rate:window._v194?window._v194.rateFor(d):0}})():null);
     const wm=wmList.find(w=>w.pd===d);let wmx=null;
     if(wm){
       if(wm.k===0){const g=typeof wmGross==='function'?rr(wmGross(wm.x)):0,cy=typeof epCycleSum==='function'?rr(epCycleSum(wm.x)):0,a=rr(wmAmt(wm.x));
@@ -206,7 +206,7 @@ function line(lab,amt,sub,cls){return `<div class="row" style="align-items:flex-
 function breakdown(R,P){
   const L=[];
   L.push(line(tt('Partiendo de'),ff(P.start),P.i===0?(R.held>0.004?tt('Tu débito de hoy menos dinero de otros por enviar ({0})',ff(R.held)):tt('Tu débito de hoy')):tt('Saldo estimado del cobro anterior')));
-  if(P.yw)L.push(line(tt('+ Cheque YoWash'),(P.yw.est?'~':'')+ff(P.yw.a),P.yw.est?tt('estimado: repite el último cheque ({0})',ff(P.yw.last)):tt('Cheque pendiente que ya tienes en la app'),'pos'));
+  if(P.yw)L.push(line(tt('+ Cheque YoWash'),(P.yw.est?'~':'')+ff(P.yw.a),P.yw.est?(P.yw.fx&&Math.abs(P.yw.fx-1)>1e-9?tt('estimado: el último cheque ({0}) ajustado a ${1}/h',ff(P.yw.last),+(+P.yw.rate).toFixed(2)):tt('estimado: repite el último cheque ({0})',ff(P.yw.last))):tt('Cheque pendiente que ya tienes en la app'),'pos'));
   if(P.wm)L.push(line(tt('+ Walmart'),'~'+ff(P.wm.a),P.wm.src==='app'?(P.wm.cy>0.004?tt('estimado de la app ({0}) menos OnePay ya cobrado ({1})',ff(P.wm.gross),ff(P.wm.cy)):tt('estimado de la app ({0})',ff(P.wm.gross))):tt('estimado: tu último depósito real de Walmart'),'pos'));
   if(P.cards>0.004)L.push(line(tt('− Tarjetas por pagar'),'−'+ff(P.cards),tt('Lo que debes hoy en tus tarjetas; el banco lo cobra ~2–3 días después de cada compra')));
   L.push(line(tt('− Gasto de rutina'),'−'+ff(P.routine),tt('{0} días × {1}/día · mediana de tus {2} períodos entre cobros desde el {3} (sin donaciones, envíos a familia, préstamos ni pagos a Tony)',P.days,ff(R.perDay),R.nEt,fdate(R.since))));

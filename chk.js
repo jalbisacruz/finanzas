@@ -3,7 +3,9 @@ Object.assign(EN,{"Monto pendiente":"Amount pending","Pendiente":"Pending","esti
  "Poner monto":"Enter amount","Monto del cheque":"Check amount","Cheque del {0}":"Check of {0}","Llegó el cheque del {0}: ¿cuánto fue?":"The {0} check arrived: how much was it?","Depositar":"Deposit",
  "Monto guardado":"Amount saved","Se depositará automáticamente el {0}.":"It will be deposited automatically on {0}.","Se depositará al débito ahora.":"It will be deposited to debit now.","Cheque de {0} depositado":"Check of {0} deposited",
  "Usa el último cheque ({0}) como estimado.":"Uses the last check ({0}) as the estimate."});
-const chkEst=()=>{const d=S.checks.filter(c=>c.status==='deposited'&&+c.amount>0&&!c.amtPending).sort((a,b)=>(a.date||'')<(b.date||'')?-1:1).at(-1);return d?r2(d.amount):0};
+// v194: si el cheque a estimar cubre una semana con otra tarifa de YoWash ($16 → $17 desde el 10 dic 2026), el último cheque se ajusta por la razón de tarifas
+const chkEst=(fd)=>{const d=S.checks.filter(c=>c.status==='deposited'&&+c.amount>0&&!c.amtPending).sort((a,b)=>(a.date||'')<(b.date||'')?-1:1).at(-1);if(!d)return 0;let a=r2(d.amount);
+ const to=fd||(typeof pendingCheck==='function'&&(pendingCheck()||{}).date);if(to&&d.date&&window._v194)a=r2(a*window._v194.scale(to,d.date));return a};
 const pcAmtPend=()=>{const pc=pendingCheck();return pc&&pc.amtPending?pc:null};
 // proyecciones: mientras el monto está pendiente se usa el último cheque como estimado (solo en memoria, sin guardar)
 function withEst(fn){const L2=S.checks.filter(c=>c.status==='pending'&&c.amtPending),e=chkEst();if(!L2.length)return fn();

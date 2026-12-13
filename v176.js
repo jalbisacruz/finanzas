@@ -66,15 +66,17 @@ function dayModel(d){const L=shifts(d),wake=wakeOf(d,L),bed=bedOf(d,L),sleep=144
 // ---------- salario ----------
 // Solo horas PROGRAMADAS (Joe). Walmart: $/h menos almuerzo sin pago (turnos > X h); neto solo si Joe pone su retención
 // (talón pendiente). YoWash (talón real): semana de pago jue–mié, cheque el jueves 8 días después del cierre; primeras
-// 40 h a $16, extra a 1.5×; retención ≈ 14.37 % (SS 6.2 + Medicare 1.45 + federal ~6.72). El jueves de cobro, cuando
+// 40 h a $16 (desde la semana del jueves 10 dic 2026: $17), extra a 1.5×; retención ≈ 14.37 % (SS 6.2 + Medicare 1.45 + federal ~6.72). El jueves de cobro, cuando
 // el cheque real está registrado, se muestra estimado vs real.
 // Walmart (talón): quincenal sáb–vie, depósito el jueves 6 días después; extra >40 h/semana a 1.5×; impuestos ~10.86 %;
 // después de impuestos: ONE SAVINGS y W+ (ajustes). El total del cheque menos los OnePay ya cobrados = lo que llega al banco.
-const PAY=()=>{const P=Object.assign({wm:15,yw:16,lunch:60,lunchOver:6,ywOT:40,ywWith:14.37,wmOT:40,wmWith:10.86,wmSavePct:0,wmMbr:4.62},S.calPay||{});if(!(P.wmWith>=0))P.wmWith=10.86;return P};
+const PAY=()=>{const P=Object.assign({wm:15,yw:17,ywOld:16,ywFrom:'2026-12-10',lunch:60,lunchOver:6,ywOT:40,ywWith:14.37,wmOT:40,wmWith:10.86,wmSavePct:0,wmMbr:4.62},S.calPay||{});if(!(P.wmWith>=0))P.wmWith=10.86;if(P.yw===16&&!P.m194)P.yw=17;return P};   // v194: $16 guardado antes del cambio de tarifa = tarifa vieja, no un ajuste de Joe
+// v194: tarifa de YoWash según la semana de pago (jueves que la abre): antes del 10 dic 2026 $16, desde ahí $17
+const ywRate=w=>{const P=PAY();return w&&w<P.ywFrom?P.ywOld:P.yw};
 const paidMin=x=>{const P=PAY(),m=x.e-x.s;return x.job==='wm'&&m>P.lunchOver*60?m-P.lunch:m};
 const daysIn=(a,b)=>{const o=[];for(let d=a;d<=b;d=add(d,1))o.push(d);return o};
 const covered=(a,b)=>(cache().ranges||[]).some(([x,y])=>x<=a&&y>=b);
-const ywGross=h=>{const P=PAY();return r2(Math.min(h,P.ywOT)*P.yw+Math.max(0,h-P.ywOT)*P.yw*1.5)};
+const ywGross=(h,w)=>{const P=PAY(),y=ywRate(w||tday());return r2(Math.min(h,P.ywOT)*y+Math.max(0,h-P.ywOT)*y*1.5)};
 const ywNet=g=>r2(g*(1-PAY().ywWith/100));
 const wmG=h=>{const P=PAY();return r2(Math.min(h,P.wmOT)*P.wm+Math.max(0,h-P.wmOT)*P.wm*1.5)};
 const wmTax=g=>r2(g*PAY().wmWith/100),wmNet=g=>r2(g-wmTax(g));
@@ -83,13 +85,13 @@ const epIn=(a,b)=>typeof window.v183EpIn==='function'?window.v183EpIn(a,b):typeo
 const ywWeek=d=>add(d,-((pd(d).getDay()-4+7)%7));   // jueves que abre la semana de pago
 const hrs=(a,b,job)=>daysIn(a,b).flatMap(x=>shifts(x)).filter(x=>x.job===job).reduce((t,x)=>t+paidMin(x)/60,0);
 // semanas de pago que tocan el período; si la semana cae a medias se prorratea por horas
-function wk(a,b,job,wof,gf){let g=0,h=0;[...new Set(daysIn(a,b).map(wof))].forEach(w=>{const we=add(w,6),all=hrs(w,we,job),inn=hrs(w<a?a:w,we>b?b:we,job);if(!(all>0)||!(inn>0))return;g+=gf(all)*inn/all;h+=inn});return [r2(g),h]}
+function wk(a,b,job,wof,gf){let g=0,h=0;[...new Set(daysIn(a,b).map(wof))].forEach(w=>{const we=add(w,6),all=hrs(w,we,job),inn=hrs(w<a?a:w,we>b?b:we,job);if(!(all>0)||!(inn>0))return;g+=gf(all,w)*inn/all;h+=inn});return [r2(g),h]}
 function pay(a,b){const [gwm,hwm]=wk(a,b,'wm',wmWeek,wmG),[gyw,hyw]=wk(a,b,'yw',ywWeek,ywGross);
  return {hwm,wm:gwm,hyw,yw:gyw,tax:{wm:wmTax(gwm),yw:r2(gyw-ywNet(gyw))},net:{wm:wmNet(gwm),yw:ywNet(gyw)}}}
 // cheques con fecha de cobro dentro del período: estimado (horas programadas de su semana de pago) vs real
 function checksIn(a,b){const out=[],P=PAY(),now=tday();
  daysIn(a,b).filter(d=>pd(d).getDay()===4).forEach(d=>{const pa=add(d,-14),pb=add(d,-8),h=hrs(pa,pb,'yw'),c=(S.checks||[]).find(x=>(x.date===d||x.depositedOn===d)&&x.status==='deposited');
-  if(!(h>0)&&!c)return;out.push({job:'yw',d,pa,pb,h,est:covered(pa,pb)?ywNet(ywGross(h)):null,net:true,real:c?r2(+c.amount):null,fut:d>now})});
+  if(!(h>0)&&!c)return;out.push({job:'yw',d,pa,pb,h,est:covered(pa,pb)?ywNet(ywGross(h,pa)):null,net:true,real:c?r2(+c.amount):null,fut:d>now})});
  (typeof wmPaydays==='function'?wmPaydays(a,b):[]).forEach(d=>{const pa=add(d,-19),pb=add(d,-6),h=hrs(pa,pb,'wm'),g=r2(wmG(hrs(pa,add(pa,6),'wm'))+wmG(hrs(add(pa,7),pb,'wm'))),rv=((S.wm&&S.wm.paid)||{})[d];
   if(!(h>0)&&!(+rv>0))return;const tx=wmTax(g),dd=r2(g*(+P.wmSavePct||0)/100+(+P.wmMbr||0)),tot=r2(Math.max(0,g-tx-dd)),ep=epIn(add(d,-14),d),ok=covered(pa,pb),real=+rv>0?r2(+rv):null;
   out.push({job:'wm',d,pa,pb,h,gross:g,tax:tx,ded:dd,ep,est:ok?tot:null,bank:ok?r2(Math.max(0,tot-ep)):null,realBank:real!=null?r2(Math.max(0,real-ep)):null,net:true,real,fut:d>now})});
@@ -104,11 +106,14 @@ function stats(p){const D=daysIn(p.a,p.b).map(dayModel),g=pay(p.a,p.b),ck=checks
 // ---------- vista ----------
 const badge=m=>{const h=m/60,c=h<5?'r':h<7?'a':'g';return `<span class="cbdg ${c}">😴 ${dur(m)}</span>`};
 const tag=x=>x.st==='estimado'?`<span class="ctag">${T('estimado')}</span>`:'';
+// tarifas YoWash de las semanas de pago con horas dentro del período (para mostrarlas: «$17/h» o «$16–$17/h»)
+function ywRatesLbl(a,b){const rs=[...new Set(daysIn(a,b).map(ywWeek))].filter(w=>hrs(w<a?a:w,add(w,6)>b?b:add(w,6),'yw')>0).map(ywRate).filter((x,i,A)=>A.indexOf(x)===i).sort((x,y)=>x-y),m=x=>'$'+(+x.toFixed(2));
+ return rs.length?(rs.length>1?m(rs[0])+'–'+m(rs[rs.length-1]):m(rs[0]))+'/h':''}
 function sumCard(s,p){const g=s.g,tot=r2(g.wm+g.yw),nt=r2(s.net.wm+s.net.yw),hh=h=>(Math.round(h*10)/10)+' h';
  const line=(n,h,sub,gv,nv)=>h>0.01?`<div class="row"><span class="n">${n}<div class="muted">${sub}</div></span><span style="text-align:right">${money(gv)}${nv!=null?`<div class="muted">${T('impuestos')} −${money(r2(gv-nv))} · ${T('neto')} ${money(nv)}</div>`:''}</span></div>`:'';
  return `<div class="card" id="calsum"><div class="csum"><div><b>${dur(s.work)}</b><span class="muted">${T('horas de trabajo')}</span></div><div><b>${dur(s.free)}</b><span class="muted">${T('horas libres')}</span></div><div><b>${dur(s.sleep)}</b><span class="muted">${T('sueño (promedio)')}</span></div></div>
  <div id="calpay" style="margin-top:10px"><div class="row" style="border-bottom:1px solid #eef2f6"><b class="n">💵 ${T('Salario estimado')} <span class="muted">(${T('bruto')})</span></b><b>${money(tot)}</b></div>
- ${line('🏪 Walmart',g.hwm,hh(g.hwm)+' programadas (sin almuerzo) · extra >'+PAY().wmOT+' h/sem a 1.5×',g.wm,s.net.wm)}${line('💼 YoWash',g.hyw,hh(g.hyw)+' programadas · extra >'+PAY().ywOT+' h/sem a 1.5×',g.yw,s.net.yw)}
+ ${line('🏪 Walmart',g.hwm,hh(g.hwm)+' programadas (sin almuerzo) · extra >'+PAY().wmOT+' h/sem a 1.5×',g.wm,s.net.wm)}${line('💼 YoWash',g.hyw,hh(g.hyw)+' programadas · '+(ywRatesLbl(p.a,p.b)?ywRatesLbl(p.a,p.b)+' · ':'')+'extra >'+PAY().ywOT+' h/sem a 1.5×',g.yw,s.net.yw)}
  <div class="row"><span class="n muted">${T('neto aprox.')} (${T('después de impuestos')})</span><b>${money(nt)}</b></div></div>${ckCard(s.ck)}</div>`}
 function ckCard(L){if(!L.length)return '';const sd=d=>DOW[pd(d).getDay()].toLowerCase()+' '+pd(d).getDate()+' '+MES[pd(d).getMonth()];
  return `<div id="calck" style="margin-top:10px"><div class="row" style="border-bottom:1px solid #eef2f6"><b class="n">🧾 Cheques: estimado vs real</b></div>
@@ -167,7 +172,7 @@ window.calPDF=async()=>{await loadPDF();const p=period(),s=stats(p),d=new jspdf.
  const row=(l,v,b)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(10.5);d.text(pt(l),X,y);d.text(pt(v),R,y,{align:'right'});y+=15};
  row('Horas de trabajo',dur(s.work),1);row('Horas libres',dur(s.free));row('Sueño (promedio por noche)',dur(s.sleep));y+=4;
  row('Salario estimado (bruto)',money(r2(s.g.wm+s.g.yw)),1);row('  Walmart · '+(Math.round(s.g.hwm*10)/10)+' h pagadas',money(s.g.wm)+'  (impuestos -'+money(s.g.tax.wm)+', neto '+money(s.net.wm)+')');
- row('  YoWash · '+(Math.round(s.g.hyw*10)/10)+' h',money(s.g.yw)+'  (impuestos -'+money(s.g.tax.yw)+', neto '+money(s.net.yw)+')');
+ row('  YoWash · '+(Math.round(s.g.hyw*10)/10)+' h'+(ywRatesLbl(p.a,p.b)?' · '+ywRatesLbl(p.a,p.b):''),money(s.g.yw)+'  (impuestos -'+money(s.g.tax.yw)+', neto '+money(s.net.yw)+')');
  s.ck.forEach(c=>row('  Cheque '+(c.job==='wm'?'Walmart':'YoWash')+' '+c.d+': estimado '+(c.est!=null?money(c.est):'-'),c.real!=null?'real '+money(c.real)+' ('+(c.real-c.est>=0?'+':'-')+money(Math.abs(r2(c.real-(c.est||0))))+')':(c.fut?'por llegar':'falta registrar'))||c.job==='wm'&&c.gross>0&&row('      bruto '+money(c.gross)+' - impuestos '+money(c.tax)+' - ahorro/W+ '+money(c.ded)+(c.ep>0?' - OnePay '+money(c.ep):''),'al banco '+money(c.realBank!=null?c.realBank:c.bank)));y+=10;
  const cols=[['Día',110],['Turnos',250],['Sueño',70],['Libre',86]],head=()=>{d.setFillColor(241,245,249);d.rect(X,y-11,R-X,16,'F');d.setFont('helvetica','bold');d.setFontSize(9.5);let x=X;cols.forEach(([c,w])=>{d.text(c,x+3,y);x+=w});y+=16};head();
  s.D.forEach((m,i)=>{if(y>740){d.addPage();y=52;head()}const t=m.L.map(x=>jobName(x.job)+' '+hm(x.s)+'-'+hm(x.e)+(x.st==='estimado'?' (est.)':'')+(x.cf?' (!)':'')).join(', ')||'Libre';
@@ -180,14 +185,14 @@ window.calPDF=async()=>{await loadPDF();const p=period(),s=stats(p),d=new jspdf.
 // ---------- Configuración: tarifas ----------
 window.calPayCard=()=>{const P=PAY();
  return `<div class="card" id="calpaycard"><h2>📅 ${T('Calendario')} · ${T('Salario estimado')}</h2>
- <div class="grid"><label>Walmart $/h<input id="cpwm" type="number" step="0.01" value="${P.wm}"></label><label>YoWash $/h<input id="cpyw" type="number" step="0.01" value="${P.yw}"></label>
+ <div class="grid"><label>Walmart $/h<input id="cpwm" type="number" step="0.01" value="${P.wm}"></label><label>YoWash $/h (desde el 10 dic 2026)<input id="cpyw" type="number" step="0.01" value="${P.yw}"></label>
  <label>Walmart: almuerzo sin pago (min)<input id="cplu" type="number" step="5" value="${P.lunch}"></label><label>…en turnos de más de (h)<input id="cplo" type="number" step="0.5" value="${P.lunchOver}"></label>
  <label>YoWash: extra (1.5×) después de (h/semana)<input id="cpot" type="number" step="1" value="${P.ywOT}"></label><label>YoWash: retención (%)<input id="cpwi" type="number" step="0.01" value="${P.ywWith}"></label>
  <label>Walmart: extra (1.5×) después de (h/semana)<input id="cpwot" type="number" step="1" value="${P.wmOT}"></label><label>Walmart: impuestos (%)<input id="cpww" type="number" step="0.01" value="${P.wmWith}"></label>
  <label>Walmart: ONE SAVINGS por cheque ($)<input id="cpws" type="number" step="0.01" value="${P.wmSave}"></label><label>Walmart: W+ por cheque ($)<input id="cpwp" type="number" step="0.01" value="${P.wmMbr}"></label></div>
- <div class="muted" style="margin-top:6px">Se estima con las horas programadas del calendario. Walmart: quincena sábado a viernes; el depósito llega el jueves 6 días después; al total se le restan los OnePay ya cobrados (no se cuentan dos veces). YoWash: semana de pago jueves a miércoles; el cheque llega el jueves 8 días después. El día de cobro, cuando registras el cheque real, se ve estimado vs real.</div>
+ <div class="muted" style="margin-top:6px">Se estima con las horas programadas del calendario. Walmart: quincena sábado a viernes; el depósito llega el jueves 6 días después; al total se le restan los OnePay ya cobrados (no se cuentan dos veces). YoWash: desde la semana del jueves 10 dic 2026 paga $17/h (las semanas anteriores se siguen calculando a $16/h); semana de pago jueves a miércoles; el cheque llega el jueves 8 días después. El día de cobro, cuando registras el cheque real, se ve estimado vs real.</div>
  <button id="cpsave" style="width:100%;margin-top:8px" onclick="calPaySave()">${T('Guardar')}</button></div>`};
-window.calPaySave=()=>{const g=id=>+document.getElementById(id).value;S.calPay=Object.assign({},S.calPay||{},{wm:g('cpwm')||15,yw:g('cpyw')||16,lunch:Math.max(0,g('cplu')),lunchOver:g('cplo')||6,ywOT:g('cpot')||40,ywWith:Math.max(0,g('cpwi')),wmOT:g('cpwot')||40,wmWith:Math.max(0,g('cpww')),wmSave:Math.max(0,g('cpws')),wmMbr:Math.max(0,g('cpwp'))});save();render();if(typeof toast==='function')toast(T('Guardado'))};
+window.calPaySave=()=>{const g=id=>+document.getElementById(id).value;S.calPay=Object.assign({},S.calPay||{},{wm:g('cpwm')||15,yw:g('cpyw')||17,m194:1,lunch:Math.max(0,g('cplu')),lunchOver:g('cplo')||6,ywOT:g('cpot')||40,ywWith:Math.max(0,g('cpwi')),wmOT:g('cpwot')||40,wmWith:Math.max(0,g('cpww')),wmSave:Math.max(0,g('cpws')),wmMbr:Math.max(0,g('cpwp'))});save();render();if(typeof toast==='function')toast(T('Guardado'))};
 if(typeof cfg==='function'){const _c=cfg;cfg=function(){return _c.apply(this,arguments)+calPayCard()}}
 // ---------- barra de abajo + render ----------
 function navAdd(){const nv=document.querySelector('nav');if(!nv||nv.querySelector('[data-t="cal"]'))return;const after=nv.querySelector('[data-t="mov"]');
@@ -224,5 +229,5 @@ const st=document.createElement('style');st.textContent=`
 @media(min-width:1000px){.cgrid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}.cside{position:sticky;top:calc(var(--hh,64px) + 8px)}
  .cwk{grid-template-columns:repeat(4,minmax(0,1fr))}.v-dia .cmain{max-width:720px}.cmonth{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;align-items:start}.cmd{min-height:96px}}
 @media(min-width:1200px){.cwk{grid-template-columns:repeat(7,minmax(0,1fr));gap:0 8px}.cwk .cdc{padding:8px}.cwk .ch3{flex-direction:column;align-items:flex-start;gap:3px;font-size:15px}.cwk .csh{flex-direction:column;font-size:12.5px;padding:4px 6px}}`;document.head.appendChild(st);
-window._v176={dayModel,shifts,wakeOf,bedOf,stats,period,pay,checksIn,ywGross,ywNet,ywWeek,wmG,wmTax,wmNet,wmWeek,epIn,norm,stOf,calView,fetchRange,PAY};
+window._v176={ywRate,ywRatesLbl,dayModel,shifts,wakeOf,bedOf,stats,period,pay,checksIn,ywGross,ywNet,ywWeek,wmG,wmTax,wmNet,wmWeek,epIn,norm,stOf,calView,fetchRange,PAY};
 })();

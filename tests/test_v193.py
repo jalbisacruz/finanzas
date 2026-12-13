@@ -74,7 +74,7 @@ for W,H,tag in ((390,900,'phone'),(1280,900,'laptop')):
         E=pg.evaluate
         if tag=='phone':
             check(E('CODE_V')>='v193','CODE_V '+str(E('CODE_V')));check('v193.js' in pg.content(),'index carga v193.js')
-            check(open(os.path.join(ROOT,'sw.js')).read().count("'./v193.js'")==1 and "const C='finanzas-v193'" in open(os.path.join(ROOT,'sw.js')).read(),'sw.js: caché v193 + v193.js')
+            check(open(os.path.join(ROOT,'sw.js')).read().count("'./v193.js'")==1 and int(re.search(r"const C='finanzas-v(\d+)'",open(os.path.join(ROOT,'sw.js')).read()).group(1))>=193,'sw.js: caché >=v193 + v193.js')
             check('v193.js' in open(os.path.join(ROOT,'v.html')).read(),'v.html carga v193.js')
         connect(pg);C=cache(E)
         # 1) qué se guarda: solo con hora, no cancelados/rechazados/todo-el-día/Walmart; paginación (40 por página) completa

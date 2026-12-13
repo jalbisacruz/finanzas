@@ -57,7 +57,7 @@ NOW='2026-12-05T10:00:00'
 def expect(debit,tony,env_rem=100,env_B=120,loan=True,old=90):
     """Réplica independiente (todo a mano) del método para la fecha 2026-12-05."""
     per=25.0;bal=debit;out=[]
-    days=[5,7,7,7,7,7];inc=[700,700+800,700,700+500,700,700+500]
+    days=[5,7,7,7,7,7];inc=[700,700+800,743.75,743.75+500,743.75,743.75+500]   # v194: desde el cheque del 24 dic (semana de $17/h) el estimado = último cheque × 17/16
     dec_left=[5,7,7,7,0,0];jan_n=[0,0,0,0,7,7]
     for i in range(6):
         env=round(dec_left[i]*env_rem/26,2)+round(jan_n[i]*env_B/31,2) if False else round(dec_left[i]*env_rem/26+jan_n[i]*env_B/31+1e-9,2)
@@ -84,10 +84,12 @@ with app(ROOT,now=NOW,state=S,new_look=True,expand=False) as pg:
     exp=expect(1000,700)
     for p,e in zip(r['paydays'],exp): near(p['end'],e,'saldo '+p['d'],0.03)
     near(exp[0],1440.77,'ancla a mano (1,000 + 700 − 25 − 125 − 19.23 − 90 de Tony de nov)')
-    # cheques: pendiente real el 10, estimados después (repite 700); Walmart: app 17 dic = 800, luego último depósito 500
+    # cheques: pendiente real el 10, 17 dic repite 700 (semana de $16/h); desde el 24 dic ×17/16 = 743.75 (v194); Walmart: app 17 dic = 800, luego último depósito 500
     P=r['paydays']
     check(P[0]['yw'] and not P[0]['yw']['est'] and abs(P[0]['yw']['a']-700)<.01,'YW 10 dic real')
     check(P[1]['yw']['est'] and abs(P[1]['yw']['a']-700)<.01,'YW 17 dic estimado')
+    check(P[1]['yw']['rate']==16 and all(P[i]['yw']['rate']==17 for i in (2,3,4,5)),'tarifa de la semana de cada cheque estimado: '+str([p['yw'].get('rate') for p in P]))
+    check(all(P[i]['yw']['est'] and abs(P[i]['yw']['a']-743.75)<.01 for i in (2,3,4,5)),'YW desde 24 dic estimado a $17/h (700 × 17/16): '+str([p['yw'] for p in P]))
     check(P[0]['wm'] is None and P[2]['wm'] is None,'sin Walmart en 10 ni 24')
     check(P[1]['wm']['src']=='app' and abs(P[1]['wm']['a']-800)<.01,'WM 17 dic app: '+str(P[1]['wm']))
     check(P[3]['wm']['src']=='last' and abs(P[3]['wm']['a']-500)<.01,'WM 31 dic último depósito')
