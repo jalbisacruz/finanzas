@@ -47,7 +47,7 @@ for W,H,tag in ((390,900,'phone'),):
         E=pg.evaluate
         # ---------- A) tarifa por fecha ----------
         check(E('CODE_V')>='v194' and 'v194.js' in pg.content(),'CODE_V + index carga v194.js')
-        sw=open(os.path.join(ROOT,'sw.js')).read();check(sw.count("'./v194.js'")==1 and "const C='finanzas-v194'" in sw,'sw.js: caché v194 + v194.js')
+        sw=open(os.path.join(ROOT,'sw.js')).read();check(sw.count("'./v194.js'")==1 and int(re.search(r"const C='finanzas-v(\d+)'",sw).group(1))>=194,'sw.js: caché v194 + v194.js')
         check('v194.js' in open(os.path.join(ROOT,'v.html')).read(),'v.html carga v194.js')
         P=E("_v176.PAY()");check(P['yw']==17 and P['ywOld']==16 and P['ywFrom']=='2026-12-10' and P['wm']==15,'tarifas por defecto: YoWash 17 (antes 16), Walmart 15: %s'%P)
         check(E("_v176.ywRate('2026-12-09')")==16 and E("_v176.ywRate('2026-12-10')")==17 and E("_v176.ywRate('2026-11-05')")==16 and E("_v176.ywRate('2027-01-07')")==17,'ywRate: ≤ 9 dic $16, ≥ 10 dic $17')
