@@ -110,6 +110,7 @@ for W,H,tag in ((390,900,'phone'),):
         pp='/tmp/v194cal.pdf';dlw.value.save_as(pp);tx=subprocess.run(['pdftotext','-layout',pp,'-'],capture_output=True,text=True).stdout
         check('YoWash' in tx and '184 h' in tx and '$16' in tx and '$17/h' in tx and '3,264.00' in tx,'PDF: YoWash 184 h · $16–$17/h · $3,264.00: '+re.sub(r'\s+',' ',tx)[:600])
         # ---------- C) estimados que repiten el último cheque ----------
+        E("localStorage.removeItem('finanzas-cal-cache')")   # v197: con caché de calendario manda el calendario; aquí se prueba el respaldo sin calendario
         check(E("_v194.rateFor('2026-12-10')")==16 and E("_v194.rateFor('2026-12-17')")==16 and E("_v194.rateFor('2026-12-24')")==17,'cheque 17 dic = semana 3–9 ($16); 24 dic = semana 10–16 ($17)')
         sc=lambda d,b:E("([d,b])=>_v194.scale(d,b)",[d,b])
         near(sc('2026-12-17','2026-12-10'),1,'17 dic vs 10 dic: sin cambio',1e-9);near(sc('2026-12-24','2026-12-10'),17/16,'24 dic vs 10 dic: ×17/16',1e-9)

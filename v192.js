@@ -131,7 +131,7 @@ function fcData(o){
   const held=typeof heldPend==='function'?rr(heldPend()):0;
   R.debit=rr(+debE(mL).amount||0);R.held=held;R.cards=rr(sm(mL.cards||[],c=>c.amount));
   const chk=(S.checks||[]).filter(c=>c&&c.date&&!c.legacy),pend=chk.filter(c=>c.status==='pending'&&+c.amount>0).sort((a,b)=>a.date<b.date?-1:1);
-  const lastChk=chk.slice().sort((a,b)=>a.date<b.date?-1:1).at(-1),lastYW=lastChk?+lastChk.amount||0:0;
+  const lastChk=chk.filter(c=>+c.amount>0&&!c.amtPending).sort((a,b)=>a.date<b.date?-1:1).at(-1),lastYW=lastChk?+lastChk.amount||0:0;
   // próximos cobros (jueves)
   const first=dow(now)===4&&pend.some(c=>c.date<=now)?now:addDays(now,((4-dow(now)+7)%7)||7);
   const pays=[];for(let i=0;i<HORIZON;i++)pays.push(addDays(first,7*i));
@@ -152,12 +152,20 @@ function fcData(o){
   pays.forEach((d,i)=>{
     const days=diffDays(prev,d),P={d,i,days,start:bal,lines:[]};
     // cheques
-    const lo=i===0?'0000-00-00':addDays(d,-7),yp=pend.filter(c=>c.date>lo&&c.date<=d),yw=yp.length?{a:rr(sm(yp,c=>c.amount)),est:false}:(lastYW>0?(()=>{const fx=window._v194&&lastChk?window._v194.scale(d,lastChk.date):1;return {a:rr(lastYW*fx),est:true,last:rr(lastYW),fx,rate:window._v194?window._v194.rateFor(d):0}})():null);
+    const lo=i===0?'0000-00-00':addDays(d,-7),yp=pend.filter(c=>c.date>lo&&c.date<=d);
+    let yw=yp.length?{a:rr(sm(yp,c=>c.amount)),est:false,src:'manual'}:null;
+    if(!yw&&window._v197){const e=window._v197.estPay('yw',d,{now});if(e&&e.a>0)yw={a:e.a,est:e.est,src:e.src,label:e.label,h:e.h,partial:e.partial,last:e.last,fx:e.fx,rate:e.rate||(window._v194?window._v194.rateFor(d):0)}}
+    if(!yw&&lastYW>0){const fx=window._v194&&lastChk?window._v194.scale(d,lastChk.date):1;yw={a:rr(lastYW*fx),est:true,last:rr(lastYW),fx,rate:window._v194?window._v194.rateFor(d):0}}
     const wm=wmList.find(w=>w.pd===d);let wmx=null;
     if(wm){
-      if(wm.k===0){const g=typeof wmGross==='function'?rr(wmGross(wm.x)):0,cy=typeof epCycleSum==='function'?rr(epCycleSum(wm.x)):0,a=rr(wmAmt(wm.x));
-        wmx=a>0?{a,est:true,gross:g,cy,src:'app'}:(lastWM>0?{a:lastWM,est:true,src:'last'}:null)}
-      else wmx=lastWM>0?{a:lastWM,est:true,src:'last'}:(()=>{const a=rr(wmAmt(wm.x));return a>0?{a,est:true,gross:a,cy:0,src:'app'}:null})();
+      if(window._v197){
+        const e=window._v197.estPay('wm',wm.x,{now});
+        if(e&&e.a>0)wmx={a:e.a,est:true,gross:e.gross||e.a,cy:e.ep||0,src:e.src==='manual'?'app':e.src,label:e.label,h:e.h,partial:e.partial};
+      }else{
+        if(wm.k===0){const g=typeof wmGross==='function'?rr(wmGross(wm.x)):0,cy=typeof epCycleSum==='function'?rr(epCycleSum(wm.x)):0,a=rr(wmAmt(wm.x));
+          wmx=a>0?{a,est:true,gross:g,cy,src:'app'}:(lastWM>0?{a:lastWM,est:true,src:'last'}:null)}
+        else wmx=lastWM>0?{a:lastWM,est:true,src:'last'}:(()=>{const a=rr(wmAmt(wm.x));return a>0?{a,est:true,gross:a,cy:0,src:'app'}:null})();
+      }
     }
     P.yw=yw;P.wm=wmx;P.inc=rr((yw?yw.a:0)+(wmx?wmx.a:0));
     P.cards=i===0?R.cards:0;
@@ -206,8 +214,8 @@ function line(lab,amt,sub,cls){return `<div class="row" style="align-items:flex-
 function breakdown(R,P){
   const L=[];
   L.push(line(tt('Partiendo de'),ff(P.start),P.i===0?(R.held>0.004?tt('Tu débito de hoy menos dinero de otros por enviar ({0})',ff(R.held)):tt('Tu débito de hoy')):tt('Saldo estimado del cobro anterior')));
-  if(P.yw)L.push(line(tt('+ Cheque YoWash'),(P.yw.est?'~':'')+ff(P.yw.a),P.yw.est?(P.yw.fx&&Math.abs(P.yw.fx-1)>1e-9?tt('estimado: el último cheque ({0}) ajustado a ${1}/h',ff(P.yw.last),+(+P.yw.rate).toFixed(2)):tt('estimado: repite el último cheque ({0})',ff(P.yw.last))):tt('Cheque pendiente que ya tienes en la app'),'pos'));
-  if(P.wm)L.push(line(tt('+ Walmart'),'~'+ff(P.wm.a),P.wm.src==='app'?(P.wm.cy>0.004?tt('estimado de la app ({0}) menos OnePay ya cobrado ({1})',ff(P.wm.gross),ff(P.wm.cy)):tt('estimado de la app ({0})',ff(P.wm.gross))):tt('estimado: tu último depósito real de Walmart'),'pos'));
+  if(P.yw)L.push(line(tt('+ Cheque YoWash'),(P.yw.est?'~':'')+ff(P.yw.a),P.yw.est?(P.yw.label||(P.yw.fx&&Math.abs(P.yw.fx-1)>1e-9?tt('estimado: el último cheque ({0}) ajustado a ${1}/h',ff(P.yw.last),+(+P.yw.rate).toFixed(2)):tt('estimado: repite el último cheque ({0})',ff(P.yw.last)))):tt('Cheque pendiente que ya tienes en la app'),'pos'));
+  if(P.wm)L.push(line(tt('+ Walmart'),'~'+ff(P.wm.a),P.wm.label||(P.wm.src==='app'?(P.wm.cy>0.004?tt('estimado de la app ({0}) menos OnePay ya cobrado ({1})',ff(P.wm.gross),ff(P.wm.cy)):tt('estimado de la app ({0})',ff(P.wm.gross))):tt('estimado: tu último depósito real de Walmart')),'pos'));
   if(P.cards>0.004)L.push(line(tt('− Tarjetas por pagar'),'−'+ff(P.cards),tt('Lo que debes hoy en tus tarjetas; el banco lo cobra ~2–3 días después de cada compra')));
   L.push(line(tt('− Gasto de rutina'),'−'+ff(P.routine),tt('{0} días × {1}/día · mediana de tus {2} períodos entre cobros desde el {3} (sin donaciones, envíos a familia, préstamos ni pagos a Tony)',P.days,ff(R.perDay),R.nEt,fdate(R.since))));
   if(P.env>0.004)L.push(line(tt('− Envíos a familia (presupuesto que queda)'),'−'+ff(P.env),P.envParts.filter(p=>p.a>0.004).map(p=>p.cur?tt('{0}: presupuesto {1} − ya enviado {2} = {3}, repartido en {4} días ({5}/día × {6} días)',mname(p.mk),ff(p.B),ff(p.sent),ff(p.rem),p.dl,ff(p.perDay),p.n):tt('{0}: presupuesto del mes {1}, repartido por día ({2}/día × {3} días)',mname(p.mk),ff(p.B),ff(p.perDay),p.n)).join(' · ')));

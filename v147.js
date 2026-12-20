@@ -40,17 +40,19 @@ Object.assign(EN,{
  // ---- cheques vencidos pendientes de confirmar ----
  function dueList(now){const out=[],pre=(S.pay147||{}).pre||{};
   const yw=(S.checks||[]).filter(c=>c.status==='pending'&&c.date&&payDue(c.date,now)&&!ywBooked(c)).sort((a,b)=>a.date<b.date?-1:1)[0];
-  if(yw){const k='yw:'+yw.id,est=+pre[k]>0?r2(pre[k]):(+yw.amount>0&&!yw.amtPending?r2(yw.amount):(typeof chkEst==='function'?r2(chkEst()):0));
-   out.push({kind:'yw',key:k,id:yw.id,date:yw.date,est,label:'💼 YoWash'})}
+  if(yw){const k='yw:'+yw.id,e197=window._v197?window._v197.estPay('yw',yw.date,{now:nyNow(now).d}):null;
+   const est=+pre[k]>0?r2(pre[k]):(+yw.amount>0&&!yw.amtPending?r2(yw.amount):(e197&&e197.a>0?r2(e197.a):(typeof chkEst==='function'?r2(chkEst(yw.date)):0)));
+   out.push({kind:'yw',key:k,id:yw.id,date:yw.date,est,srcLabel:+pre[k]>0?'':(e197&&e197.label||''),label:'💼 YoWash'})}
   const d=typeof wmNext==='function'?wmNext():null;
-  if(d&&d>=((S.wm&&S.wm.anchor)||WM_ANCHOR)&&payDue(d,now)&&!wmBooked(d)){const k='wm:'+d,a=+pre[k]>0?r2(pre[k]):r2(wmAmt(d)||0);
-   out.push({kind:'wm',key:k,id:d,date:d,est:a,label:'🏪 Walmart'})}
+  if(d&&d>=((S.wm&&S.wm.anchor)||WM_ANCHOR)&&payDue(d,now)&&!wmBooked(d)){const k='wm:'+d,e197=window._v197?window._v197.estPay('wm',d,{now:nyNow(now).d}):null;
+   const a=+pre[k]>0?r2(pre[k]):(e197&&e197.a>0?r2(e197.a):r2(wmAmt(d)||0));
+   out.push({kind:'wm',key:k,id:d,date:d,est:a,srcLabel:+pre[k]>0?'':(e197&&e197.label||''),label:'🏪 Walmart'})}
   return out}
  window.v147Due=dueList;
  const sigOf=L2=>L2.map(x=>x.key).join('|');
  function noticeHtml(){const L2=dueList();if(!L2.length)return'';
   return `<div class="card" id="paynotice" data-keys="${esc(sigOf(L2))}" style="border:2px solid #15803d;padding:10px 12px"><div style="font-weight:700;font-size:15px">💵 ${T('Cheques por confirmar')}</div>
-  ${L2.map(x=>`<div class="row pn" data-k="${esc(x.key)}" style="align-items:center;gap:8px"><span class="n">${x.label}<div class="muted">${wd(x.date)}</div></span>
+  ${L2.map(x=>`<div class="row pn" data-k="${esc(x.key)}" style="align-items:center;gap:8px"><span class="n">${x.label}<div class="muted">${wd(x.date)}${x.srcLabel?' · '+esc(x.srcLabel):''}</div></span>
    <input class="pnamt" type="number" inputmode="decimal" step="0.01" min="0" value="${x.est>0?x.est:''}" placeholder="$" style="width:104px;font-size:18px" aria-label="${T('Monto del cheque')}">
    <button class="pnok" onclick="v147Confirm('${x.kind}','${esc(x.id)}')" style="min-height:40px;padding:4px 14px">${T('Confirmar')}</button></div>`).join('')}
   <div class="muted" style="font-size:12px;margin-top:4px">${T('Pon el monto que de verdad llegó.')}</div></div>`}
