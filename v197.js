@@ -36,6 +36,7 @@ const calCache=()=>{try{return JSON.parse(localStorage.getItem(CAL_K)||'null')||
 const fmtH=h=>{const v=Math.round((+h||0)*10)/10;return Number.isInteger(v)?String(v):v.toFixed(1)};
 
 function paidMin(x){
+  if(x.hol)return (+x.ph||0)*60;   // v198: feriado pagado de YoWash (día completo)
   const P=W.PAY(),m=(x.e||0)-(x.s||0);
   // v197 (Joe / OneWalmart): almuerzo sin pago de 1 h en turnos de Walmart de 6 h o más (>= 6 h)
   return x.job==='wm'&&m>=P.lunchOver*60?m-P.lunch:m;
@@ -70,7 +71,8 @@ function isComplete(job,pa,pb,C,sh,now){
 
 function calCheck(job,payday,now){
   const {pa,pb}=periodOf(job,payday),C=calCache(),items=C.items||[];
-  const sh=items.filter(x=>x&&x.job===job&&x.day>=pa&&x.day<=pb);
+  const inP=items.filter(x=>x&&x.job===job&&x.day>=pa&&x.day<=pb);
+  const sh=typeof W.payItems==='function'?W.payItems(inP):inP;   // v198: suma feriados pagados (sin duplicar si hay turno ese día)
   const h=sh.reduce((t,x)=>t+paidMin(x)/60,0);
   const st=isComplete(job,pa,pb,C,sh,now);
   if(!st.ok)return {ok:false,partial:st.partial,h:rr(h),pa,pb};

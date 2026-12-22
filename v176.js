@@ -35,19 +35,31 @@ const tok=()=>{const t=ss(TOK_K,null);return t&&t.exp>Date.now()?t.token:null};
 const jobOf=s=>/^\s*walmart/i.test(s||'')?'wm':/^\s*yowash/i.test(s||'')?'yw':null;
 const stOf=desc=>{const first=String(desc||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').trim().split('\n')[0]||'';
  const m=first.match(/estado\s*:\s*(confirmado|estimado|conflicto)/i);return m?m[1].toLowerCase():'confirmado'};
-function norm(ev){const j=jobOf(ev.summary);if(!j||!ev.start||!ev.start.dateTime||!ev.end||!ev.end.dateTime||ev.status==='cancelled')return null;
+// v198: feriado pagado de YoWash como evento de DÍA COMPLETO (p. ej. «YoWash cerrado (Navidad) – pago 8 h»,
+// descripción «Closed; 8 hours normal pay for Joe Albisa.»). Solo cuenta si el título es de YoWash y el título o la
+// descripción dice las horas pagadas («pago 8 h», «8 hours»…). Se guarda como {hol:1, ph: horas}; no es un turno con hora.
+const HNUM='(\\d{1,2}(?:[.,]\\d+)?)\\s*(?:h|hs|hrs?|hours?|horas?)(?![a-záéíóúñ])';
+function holHours(ev){const txt=(String(ev.summary||'')+' \n '+String(ev.description||'')).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ');
+ let m=txt.match(new RegExp('(?:pago|pagad[oa]s?|paga|pay|paid)\\s*(?:de|:|=|-|–)?\\s*'+HNUM,'i'))||txt.match(new RegExp(HNUM+'\\s*(?:de\\s+)?(?:pago|pagad[oa]s?|pay|paid)','i'));
+ if(!m)return 0;const h=parseFloat(m[1].replace(',','.'));return h>0&&h<=24?h:0}
+function holDays(ev){return [ev.start.date]}   // un feriado = su primer día (las horas indicadas son de ese día)
+function norm(ev){const j=jobOf(ev.summary);if(!j||!ev.start||ev.status==='cancelled')return null;
+ if(!ev.start.dateTime||!ev.end||!ev.end.dateTime){
+  if(j!=='yw'||!ev.start.date)return null;const h=holHours(ev);if(!(h>0))return null;
+  return holDays(ev).map(d=>({id:ev.id,job:'yw',day:d,s:0,e:0,hol:1,ph:h,st:'confirmado',t:ev.summary}))}
  const a=new Date(ev.start.dateTime),b=new Date(ev.end.dateTime);return {id:ev.id,job:j,day:iso(a),s:a.getHours()*60+a.getMinutes(),e:a.getHours()*60+a.getMinutes()+Math.round((b-a)/60000),st:stOf(ev.description),t:ev.summary}}
 async function fetchRange(from,to){const t=tok();if(!t){const e=new Error('auth');e.code='auth';throw e}
  const out=[];let page='';for(let i=0;i<10;i++){
   const u='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(pd(from).toISOString())+'&timeMax='+encodeURIComponent(pd(add(to,1)).toISOString())+(page?'&pageToken='+encodeURIComponent(page):'');
   const r=await fetch(u,{headers:{Authorization:'Bearer '+t}});
   if(!r.ok){let j={};try{j=await r.json()}catch(e){}const e=new Error((j.error&&j.error.message)||('HTTP '+r.status));e.code=r.status===401?'auth':(r.status===403&&/not been used|disabled|accessNotConfigured/i.test(JSON.stringify(j)))?'api':'http';e.status=r.status;throw e}
-  const j=await r.json();(j.items||[]).forEach(x=>{const n=norm(x);if(n)out.push(n)});page=j.nextPageToken;if(!page)break}
+  const j=await r.json();(j.items||[]).forEach(x=>{const n=norm(x);if(n)out.push(...[].concat(n))});page=j.nextPageToken;if(!page)break}
  const C=cache();C.items=C.items.filter(x=>x.day<from||x.day>to).concat(out).sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.s-b.s);C.at=Date.now();
- C.ranges=(C.ranges||[]).concat([[from,to]]).slice(-12);localStorage.setItem(CAL_K,JSON.stringify(C));return out.length}
+ C.hv=198;C.ranges=(C.ranges||[]).concat([[from,to]]).slice(-12);localStorage.setItem(CAL_K,JSON.stringify(C));return out.length}
 function spanFor(){const a=UI.d||tday(),y=+a.slice(0,4),m=+a.slice(5,7);const first=iso(new Date(y,m-1,1)),last=iso(new Date(y,m,0));return [add(first,-70),add(last,7)]}
 // ---------- reglas ----------
-const shifts=d=>{const L=cache().items.filter(x=>x.day===d).map(x=>Object.assign({},x));
+// v198: los feriados pagados no son turnos con hora (no afectan sueño, camino ni horas libres)
+const shifts=d=>{const L=cache().items.filter(x=>x.day===d&&!x.hol).map(x=>Object.assign({},x));
  L.forEach((x,i)=>{const nx=L[i+1];if(nx&&nx.s-x.e<TRAVEL){nx.cf=1;nx.cfMsg=`${jobName(x.job)} termina ${hm(x.e)} y ${jobName(nx.job)} empieza ${hm(nx.s)}. Faltan ${TRAVEL} min de camino.`}if(x.st==='conflicto')x.cf=1});return L};
 const jobName=j=>j==='wm'?'Walmart':'YoWash';
 function wakeOf(d,L){L=L||shifts(d);const f0=L[0];return f0&&f0.s<=12*60?f0.s-TRAVEL-PREP:FREE_WAKE}
@@ -73,7 +85,7 @@ function dayModel(d){const L=shifts(d),wake=wakeOf(d,L),bed=bedOf(d,L),sleep=144
 const PAY=()=>{const P=Object.assign({wm:15,yw:17,ywOld:16,ywFrom:'2026-12-10',lunch:60,lunchOver:6,ywOT:40,ywWith:14.37,wmOT:40,wmWith:10.86,wmSavePct:0,wmMbr:4.62},S.calPay||{});if(!(P.wmWith>=0))P.wmWith=10.86;if(P.yw===16&&!P.m194)P.yw=17;return P};   // v194: $16 guardado antes del cambio de tarifa = tarifa vieja, no un ajuste de Joe
 // v194: tarifa de YoWash según la semana de pago (jueves que la abre): antes del 10 dic 2026 $16, desde ahí $17
 const ywRate=w=>{const P=PAY();return w&&w<P.ywFrom?P.ywOld:P.yw};
-const paidMin=x=>{const P=PAY(),m=x.e-x.s;return x.job==='wm'&&m>=P.lunchOver*60?m-P.lunch:m};
+const paidMin=x=>{if(x.hol)return (+x.ph||0)*60;const P=PAY(),m=x.e-x.s;return x.job==='wm'&&m>=P.lunchOver*60?m-P.lunch:m};
 const daysIn=(a,b)=>{const o=[];for(let d=a;d<=b;d=add(d,1))o.push(d);return o};
 const covered=(a,b)=>(cache().ranges||[]).some(([x,y])=>x<=a&&y>=b);
 const ywGross=(h,w)=>{const P=PAY(),y=ywRate(w||tday());return r2(Math.min(h,P.ywOT)*y+Math.max(0,h-P.ywOT)*y*1.5)};
@@ -83,7 +95,13 @@ const wmTax=g=>r2(g*PAY().wmWith/100),wmNet=g=>r2(g-wmTax(g));
 const wmWeek=d=>add(d,-((pd(d).getDay()-6+7)%7));   // sábado que abre la semana de Walmart
 const epIn=(a,b)=>typeof window.v183EpIn==='function'?window.v183EpIn(a,b):typeof epAll==='function'?r2(epAll().filter(e=>e.date>a&&e.date<=b).reduce((t,e)=>t+(+e.amount||0),0)):0;
 const ywWeek=d=>add(d,-((pd(d).getDay()-4+7)%7));   // jueves que abre la semana de pago
-const hrs=(a,b,job)=>daysIn(a,b).flatMap(x=>shifts(x)).filter(x=>x.job===job).reduce((t,x)=>t+paidMin(x)/60,0);
+// v198: horas pagadas = turnos con hora + feriados pagados (hol). Si ese día ya hay un turno con hora de YoWash,
+// el feriado no se suma (evita contarlo dos veces). Varios feriados el mismo día cuentan una sola vez (el mayor).
+function payItems(L){L=(L||[]).filter(Boolean);const timed=new Set(L.filter(x=>x.job==='yw'&&!x.hol).map(x=>x.day)),hol={};
+ L.forEach(x=>{if(x.hol&&!timed.has(x.day)&&(!hol[x.day]||(+x.ph||0)>(+hol[x.day].ph||0)))hol[x.day]=x});
+ return L.filter(x=>!x.hol).concat(Object.values(hol))}
+const holsOn=d=>payItems(cache().items.filter(x=>x.day===d)).filter(x=>x.hol);
+const hrs=(a,b,job)=>payItems(daysIn(a,b).flatMap(x=>cache().items.filter(y=>y.day===x))).filter(x=>x.job===job).reduce((t,x)=>t+paidMin(x)/60,0);
 // semanas de pago que tocan el período; si la semana cae a medias se prorratea por horas
 function wk(a,b,job,wof,gf){let g=0,h=0;[...new Set(daysIn(a,b).map(wof))].forEach(w=>{const we=add(w,6),all=hrs(w,we,job),inn=hrs(w<a?a:w,we>b?b:we,job);if(!(all>0)||!(inn>0))return;g+=gf(all,w)*inn/all;h+=inn});return [r2(g),h]}
 function pay(a,b){const [gwm,hwm]=wk(a,b,'wm',wmWeek,wmG),[gyw,hyw]=wk(a,b,'yw',ywWeek,ywGross);
@@ -229,5 +247,5 @@ const st=document.createElement('style');st.textContent=`
 @media(min-width:1000px){.cgrid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}.cside{position:sticky;top:calc(var(--hh,64px) + 8px)}
  .cwk{grid-template-columns:repeat(4,minmax(0,1fr))}.v-dia .cmain{max-width:720px}.cmonth{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;align-items:start}.cmd{min-height:96px}}
 @media(min-width:1200px){.cwk{grid-template-columns:repeat(7,minmax(0,1fr));gap:0 8px}.cwk .cdc{padding:8px}.cwk .ch3{flex-direction:column;align-items:flex-start;gap:3px;font-size:15px}.cwk .csh{flex-direction:column;font-size:12.5px;padding:4px 6px}}`;document.head.appendChild(st);
-window._v176={ywRate,ywRatesLbl,dayModel,shifts,wakeOf,bedOf,stats,period,pay,checksIn,ywGross,ywNet,ywWeek,wmG,wmTax,wmNet,wmWeek,epIn,norm,stOf,calView,fetchRange,PAY};
+window._v176={payItems,holHours,holsOn,ywRate,ywRatesLbl,dayModel,shifts,wakeOf,bedOf,stats,period,pay,checksIn,ywGross,ywNet,ywWeek,wmG,wmTax,wmNet,wmWeek,epIn,norm,stOf,calView,fetchRange,PAY};
 })();

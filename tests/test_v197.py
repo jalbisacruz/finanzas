@@ -190,10 +190,10 @@ with app(ROOT, state=make_state(), now='2026-12-20T16:00:00', width=390, height=
     E = pg.evaluate
 
     # Version & assets
-    check(E('CODE_V') == 'v197', 'CODE_V == v197')
+    check(E('CODE_V') >= 'v197', 'CODE_V >= v197')  # v198+
     check('v197.js' in pg.content(), 'index.html loads v197.js')
     sw = open(os.path.join(ROOT, 'sw.js')).read()
-    check("const C='finanzas-v197'" in sw and "'./v197.js'" in sw, 'sw.js v197')
+    check("'./v197.js'" in sw, 'sw.js incluye v197.js')  # v198: el nombre de caché sube con cada versión
     check(len(CALLS) >= 1, 'auto-refresh fetched calendar in background with active token')
 
     # Walmart >= 6h lunch threshold check (both _v197 and _v176)
