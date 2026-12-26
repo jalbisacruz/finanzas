@@ -125,10 +125,10 @@ with app(ROOT, state=make_state(), now='2026-12-31T10:00:00', width=390, height=
     pg.route('https://www.googleapis.com/calendar/**', cal_handler)
     E = pg.evaluate
     E("()=>{" + TOK + "}")
-    check(E('CODE_V') == 'v198', 'CODE_V == v198')
+    check(E('CODE_V') >= 'v198', 'CODE_V >= v198')  # v199+: la versión sube con cada versión
     check('v198.js' in pg.content(), 'index.html loads v198.js')
     sw = open(os.path.join(ROOT, 'sw.js')).read()
-    check("const C='finanzas-v198'" in sw and "'./v198.js'" in sw, 'sw.js v198')
+    check(int(re.search(r"const C='finanzas-v(\d+)'", sw).group(1)) >= 198 and "'./v198.js'" in sw, 'sw.js >= v198')  # v199+
 
     # norm(): qué se acepta
     n = E("x=>_v176.norm(x)", HOL)
