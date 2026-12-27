@@ -1,7 +1,7 @@
 // v62: 📷 Escanear recibo (cámara, fotos/capturas o PDF; iPhone ofrece las tres opciones). La foto se reduce en el teléfono (~1600px JPEG), se envía a Gemini (Firebase AI Logic) y se descarta:
 // no se guarda en ningún sitio. Se abre la compra compartida ya llena para revisar; nada se guarda solo.
 Object.assign(EN,{"📷 Escanear recibo":"📷 Scan receipt","Leyendo el recibo…":"Reading the receipt…","Esto tarda unos segundos. La foto no se guarda.":"This takes a few seconds. The photo is not saved.","El PDF es muy grande (máximo 15 MB). Toma una captura del recibo y escanéala.":"The PDF is too big (15 MB max). Take a screenshot of the receipt and scan that.",
- "Para escanear recibos inicia sesión con Google (☰ › Configuración › Nube).":"To scan receipts, sign in with Google (☰ › Settings › Cloud).",
+ "Para escanear recibos inicia sesión con Google (Configuración › Nube).":"To scan receipts, sign in with Google (Settings › Cloud).",
  "Sin conexión. Conéctate a internet para escanear, o anota la compra a mano.":"No connection. Connect to the internet to scan, or enter the purchase by hand.",
  "No pude leer el recibo. Prueba otra foto con buena luz y el recibo completo, o anótala a mano.":"I couldn't read the receipt. Try another photo with good light and the full receipt, or enter it by hand.",
  "Hay muchas solicitudes ahora mismo. Espera un minuto y vuelve a intentarlo.":"Too many requests right now. Wait a minute and try again.",
@@ -17,7 +17,7 @@ function scanPrompt(){const cats=pCats();return `Eres un lector de recibos de co
 Reglas: "total" es el total pagado (con impuestos). "tax" es la suma de los impuestos de venta (sales tax) del recibo, o 0 si no hay. Los "amount" de los ítems son ANTES de impuesto. "amount" es el precio final de la línea (cantidad × precio, menos descuentos de esa línea). No incluyas subtotal, impuestos, total, cambio ni pagos como ítems. Si no se lee algo, ponlo en "uncertain" (y en el ítem "confident":false). Si la foto no es un recibo, "isReceipt":false.
 Categorías permitidas (copia el texto exacto, con emoji): ${JSON.stringify(cats)}. Si dudas, usa ${JSON.stringify(SHARED_CAT)}.`}
 function scanErr(e){const c=String((e&&(e.code||''))+' '+(e&&e.message||e)).toLowerCase();
- if(c.includes('signin'))return T('Para escanear recibos inicia sesión con Google (☰ › Configuración › Nube).');
+ if(c.includes('signin'))return T('Para escanear recibos inicia sesión con Google (Configuración › Nube).');
  if(!navigator.onLine)return T('Sin conexión. Conéctate a internet para escanear, o anota la compra a mano.');
  if(/429|quota|resource.?exhausted|rate/.test(c))return T('Hay muchas solicitudes ahora mismo. Espera un minuto y vuelve a intentarlo.');
  if(/pdfsize/.test(c))return T('El PDF es muy grande (máximo 15 MB). Toma una captura del recibo y escanéala.');
@@ -67,7 +67,7 @@ const isPdf=f=>/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name||'');
 async function scanFile(file){if(!file)return;scanBusy();let b64=null;
  try{const pdf=isPdf(file);b64=pdf?await scanPdf(file):await scanResize(file);const txt=await window.fbScan(b64,scanPrompt(),pdf?'application/pdf':'image/jpeg');b64=null;scanApply(scanParse(txt))}
  catch(e){console.error('scan error',e&&e.code,e&&e.message,e);scanFail(scanErr(e))}finally{b64=null}}
-function scanReceipt(){if(!window.fbScan||!(window.fbUser&&fbUser()))return scanFail(T('Para escanear recibos inicia sesión con Google (☰ › Configuración › Nube).'));
+function scanReceipt(){if(!window.fbScan||!(window.fbUser&&fbUser()))return scanFail(T('Para escanear recibos inicia sesión con Google (Configuración › Nube).'));
  if(!navigator.onLine)return scanFail(scanErr({message:'network'}));
  const i=document.createElement('input');i.type='file';i.accept='image/*,application/pdf';i.style.display='none';
  i.onchange=()=>{const f=i.files&&i.files[0];i.remove();scanFile(f)};document.body.appendChild(i);i.click()}

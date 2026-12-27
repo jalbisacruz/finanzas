@@ -27,16 +27,34 @@ const sameAsSynced=d=>!!d&&d.state!=null&&!!localStorage.getItem(HASH_K)&&localS
 const otherChanged=d=>{const cu=+d.updatedAt||0,b=getBase();return !(b!=null&&cu===b)&&!isOwn(d)&&!sameAsSynced(d)};
 const getBase=()=>{const v=localStorage.getItem(BASE_K);return v==null||v===''?null:+v},setBase=v=>localStorage.setItem(BASE_K,String(+v||0)),isDirty=()=>localStorage.getItem(DIRTY_K)==='1',clearDirty=()=>localStorage.removeItem(DIRTY_K);
 const setReady=v=>{ready=v;window.__syncReady=v};window.__syncReady=false;
-let status='off',user=null,pushT=null,applying=false,unsub=null,fs=null,api=null,lastRemote=0;
-const LB={off:'',out:'☁️ Sin sesión',pend:'⏳ Sincronización pendiente',conf:'⚠️ Falta decidir qué datos usar',ok:'☁️ Sincronizado',offline:'📴 Sin conexión (se sincroniza al volver)',err:'⚠️ Error de sincronización'};
+let status=cfg?'wait':'off',user=null,pushT=null,applying=false,unsub=null,fs=null,api=null,lastRemote=0;
+const LB={off:'',out:'☁️ Sin sesión',pend:'⏳ Sincronización pendiente',conf:'⚠️ Falta decidir qué datos usar',ok:'☁️ Sincronizado',offline:'📴 Sin conexión (se sincroniza al volver)',wait:'☁️ Conectando…',err:'⚠️ Error de sincronización'};
 const LBL=new Proxy(LB,{get:(o,k)=>o[k]?T(o[k]):''});
+// v200: mientras Firebase Auth restaura la sesión guardada (antes del primer onAuthStateChanged) se muestra «☁️ Conectando…» en vez de «Sin sesión».
+let authSettled=!cfg;const authWaiters=[];
+const authDone=()=>{if(authSettled)return;authSettled=true;authWaiters.splice(0).forEach(f=>{try{f()}catch(e){}})};
+window.fbAuthSettled=()=>authSettled;
+// se resuelve cuando la sesión ya se restauró (o tras ms, 4 s por defecto); devuelve true si hay sesión
+window.fbWaitAuth=(ms=4000)=>new Promise(res=>{if(authSettled)return res(!!user);let d=false;const f=()=>{if(d)return;d=true;res(!!user)};authWaiters.push(f);setTimeout(f,ms)});
+// si Firebase tarda demasiado o no responde, a los ~8 s se deja de mostrar «Conectando…»
+if(cfg)setTimeout(()=>{if(!authSettled){authDone();if(!user&&status==='wait')setS('out')}},8000);
 window.syncStatus=()=>cfg?LBL[status]:'';
-const setS=s=>{if(s==='ok'&&user){if(conflictOpen)s='conf';else if(unsynced())s='pend'}if(s==='pend'&&conflictOpen)s='conf';status=s;const el=document.getElementById('syncst');if(el)el.textContent=LBL[s]};
+// v200: «☁️ Sin sesión» arriba a la derecha se puede tocar para iniciar sesión con Google en un toque
+const EMAIL_K='finanzas-last-email';
+const badge=()=>{const el=document.getElementById('syncst');if(!el)return;const out=status==='out'&&!user;
+ el.classList.toggle('v200signin',out);
+ if(out){el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('title',T('Iniciar sesión con Google'));el.setAttribute('aria-label',T('Iniciar sesión con Google'));
+  el.onclick=()=>{window.fbSignIn&&fbSignIn()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();window.fbSignIn&&fbSignIn()}}}
+ else{['role','tabindex','title','aria-label'].forEach(a=>el.removeAttribute(a));el.onclick=null;el.onkeydown=null}};
+window.v200Badge=badge;
+const setS=s=>{if(s==='ok'&&user){if(conflictOpen)s='conf';else if(unsynced())s='pend'}if(s==='pend'&&conflictOpen)s='conf';status=s;const el=document.getElementById('syncst');if(el)el.textContent=LBL[s];badge()};
 window.syncCard=()=>!cfg?'':`<div class="card"><h2>${T('Nube')}</h2>${user?`<div class="muted">${T('Conectado como {0}',user.email)}</div><div class="muted" style="margin:6px 0">${LBL[status]}</div>
  <div class="grid"><button class="sec" onclick="fbSyncNow()">${T('Sincronizar ahora')}</button><button class="del" onclick="fbSignOut()">${T('Cerrar sesión')}</button></div>`:
  `<div class="muted">${T('Guarda tus datos en tu cuenta de Google y úsalos en varios dispositivos. El PIN sigue siendo de cada dispositivo.')}</div><button id="gsign" style="width:100%;margin-top:8px" onclick="fbSignIn()">${T('Iniciar sesión con Google')}</button>`}</div>`;
 if(cfg){
- const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+ let mods=null;try{mods=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')])}catch(e){console.warn('firebase',e);authDone();setS('out')}
+ if(mods){
+ const [{initializeApp},A,F]=mods;
  api={A,F};const app=initializeApp(cfg);const auth=A.getAuth(app);
  // v62: App Check (reCAPTCHA Enterprise, sin enforce todavía) + escaneo de recibos con Gemini (Firebase AI Logic, Gemini Developer API)
  const RECAPTCHA_KEY='6LczjvEtAAAAAEaAHmwLEj2DUiWYY--kne8BH3ei';
@@ -58,7 +76,9 @@ if(cfg){
  fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
  const ref=()=>F.doc(fs,'users',user.uid,'data','state');
  const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
- window.fbSignIn=async()=>{const pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+ // v200: si ya conocemos el correo de la última sesión, se sugiere (login_hint) en vez de obligar a elegir cuenta: más rápido en iPhone
+ window.fbSignIn=async(o)=>{const pr=new A.GoogleAuthProvider();let em='';try{em=localStorage.getItem(EMAIL_K)||''}catch(e){}
+  pr.setCustomParameters(em&&!(o&&o.choose)?{login_hint:em}:{prompt:'select_account'});
   try{ await A.signInWithPopup(auth,pr)}
   catch(e){ if(/popup|cancelled|operation-not-supported/i.test(e.code||'')) return A.signInWithRedirect(auth,pr); alert(T('No se pudo iniciar sesión: {0}',e.code||e.message))}};
  // v176: Calendario — permiso de solo lectura de Google Calendar (consentimiento incremental con la misma cuenta).
@@ -194,7 +214,7 @@ function conflictDlg(d){conflictOpen=true;const S=getState(),cu=+d.updatedAt||0,
   if(sn.metadata&&sn.metadata.fromCache&&!navigator.onLine)return;
   if(!sn.exists()){setReady(true);if(hasUserData())await push();return}
   reconcile(sn.data())}
- A.onAuthStateChanged(auth,async u=>{user=u;unsub&&unsub();unsub=null;
+ A.onAuthStateChanged(auth,async u=>{user=u;authDone();if(u&&u.email){try{localStorage.setItem(EMAIL_K,u.email)}catch(e){}}unsub&&unsub();unsub=null;
   if(!u){setReady(true);setS('out');rerender();return}
   setS('pend');rerender();
   try{await migBackup()}catch(e){console.warn('migBackup',e)}
@@ -215,4 +235,5 @@ function conflictDlg(d){conflictOpen=true;const S=getState(),cu=+d.updatedAt||0,
  window.afterUnlock=()=>{if(user||localStorage.getItem('finanzas-sync-asked'))return;localStorage.setItem('finanzas-sync-asked','1');
   setTimeout(()=>{if(!auth.currentUser&&confirm(T('¿Quieres guardar tus datos en la nube con tu cuenta de Google?\n(Puedes hacerlo luego en Ajustes)')))fbSignIn()},400)};
  if(typeof unlocked!=='undefined'&&unlocked)rerender();
+}
 }

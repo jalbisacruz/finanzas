@@ -71,11 +71,11 @@ ST = fake_state()
 # ============ 1) tarjeta, atajos, cálculos ============
 with app(ROOT, state=ST, now='2026-12-26T10:00:00', width=390, height=900, new_look=True, expand=False) as pg:
     E = pg.evaluate
-    check(E('CODE_V') == 'v199', 'CODE_V v199')
+    check(E('CODE_V') >= 'v199', 'CODE_V >= v199')  # v200+: la versión sube con cada versión
     html = pg.content()
     check('v199.js' in html and html.index('v198.js') < html.index('v199.js'), 'index carga v199.js después de v198.js')
     sw = open(os.path.join(ROOT, 'sw.js')).read()
-    check("const C='finanzas-v199'" in sw and "'./v199.js'" in sw, 'sw.js v199')
+    check(int(re.search(r"const C='finanzas-v(\d+)'", sw).group(1)) >= 199 and "'./v199.js'" in sw, 'sw.js >= v199')  # v200+
     E("()=>{tab='rep';render()}")
     pg.wait_for_timeout(300)
     ids = E("()=>[...document.querySelectorAll('#v>.card')].map(c=>c.id)")
