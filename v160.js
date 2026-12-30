@@ -85,6 +85,7 @@ function cloneLine(x){
   const own=Array.isArray(x.own)?x.own.slice():['Yo','Tony','Carlos'];
   const o={a:isFinite(a)?a:0,n,own};
   if(x.c)o.c=x.c;
+  if(x.para)o.para=x.para; // v201: conservar el beneficiario de cada ítem
   if(x.category&&!o.c)o.c=x.category;
   return o;
 }
@@ -123,7 +124,7 @@ function scoreOf(list,P){return Math.abs(overage(P,list))}
 function applyList(list,P,opts){
   const src=(list||[]).map(cloneLine).map(fixQty);
   const asNeg=src.map(it=>{
-    const o={a:+it.a,n:it.n,own:(it.own||[]).slice()};if(it.c)o.c=it.c;
+    const o={a:+it.a,n:it.n,own:(it.own||[]).slice()};if(it.c)o.c=it.c;if(it.para)o.para=it.para;
     if(+o.a>TOL&&isDiscName(o.n))o.a=rr(-o.a);
     return o;
   });
@@ -323,7 +324,7 @@ function installApp(){
       const cut=i<a.length-1?rr((+x.a/sum)*drop):rr(left);
       left=rr(left-cut);
       const o={a:rr(+x.a-cut),own:(x.own||[]).slice()};
-      if(x.n)o.n=x.n;if(x.c)o.c=x.c;
+      if(x.n)o.n=x.n;if(x.c)o.c=x.c;if(x.para)o.para=x.para;
       return o;
     });
   }
@@ -332,10 +333,11 @@ function installApp(){
     saveP=function(){
       if(!D||D.mode==='manual')return _sv();
       if(typeof liveItems==='function')liveItems();
+      if(typeof dlg==='function'&&dlg()&&dlg().open)document.querySelectorAll('#dlg select[data-para]').forEach(s=>{const x=(D.list||[])[+s.dataset.para];if(x){if(s.value)x.para=s.value;else delete x.para}});
       const ap=applyList(D.list||[],D,{noBalance:!(D._v160kind==='lump'||overage(D,D.list)>TOL)});
       if(overage(D,ap.list)<=TOL)D.list=ap.list;
       if(overage(D,D.list)>TOL)return _sv();
-      const full=(D.list||[]).filter(lineOk).map(x=>({a:rr(x.a),...(x.n?{n:String(x.n).trim().slice(0,40)}:{}),...(x.c?{c:x.c}:{}),own:(x.own||[]).slice()}));
+      const full=(D.list||[]).filter(lineOk).map(x=>({a:rr(x.a),...(x.n?{n:String(x.n).trim().slice(0,40)}:{}),...(x.c?{c:x.c}:{}),...(x.para&&typeof isRem==='function'&&isRem(itCat(x,D))?{para:x.para}:{}),own:(x.own||[]).slice()}));
       const id=D.id;
       const hasNeg=full.some(x=>+x.a<-TOL);
       const keep=D.list;

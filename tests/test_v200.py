@@ -35,11 +35,11 @@ def run(init='', lang='es', **kw):
 # ============ 1) versión ============
 with run() as pg:
     E = pg.evaluate
-    check(E('CODE_V') == 'v200', 'CODE_V v200')
+    check(E('CODE_V') >= 'v200', 'CODE_V >= v200')
     html = pg.content()
     check('v200.js?v=200' in html and html.index('v199.js') < html.index('v200.js'), 'index carga v200.js después de v199.js')
     sw = open(os.path.join(ROOT, 'sw.js')).read()
-    check("const C='finanzas-v200'" in sw and "'./v200.js'" in sw, 'sw.js v200')
+    check(int(re.search(r"const C='finanzas-v(\d+)'", sw).group(1)) >= 200 and "'./v200.js'" in sw, 'sw.js v200')
 
 # ============ 2) restaurando: «Conectando…», luego sesión restaurada ============
 with run("window.__authDelay=2500;") as pg:
