@@ -1,5 +1,6 @@
 // v71: enlaces privados de solo lectura para Tony y Carlos. Documento público shares/{token} (token aleatorio de 128 bits).
 // Contiene SOLO: compras compartidas del mes actual y el anterior (tabla completa, como su PDF), sus totales y pagado/pendiente;
+// v202: también los nombres de la lista de tiendas (S.stores), sin tarjetas ni montos.
 // para Tony también sus cuentas (nombre, monto, estado) y la transferencia. Nunca cuentas bancarias, tarjetas, saldos, gastos personales ni ingresos.
 Object.assign(EN,{"Enlaces para Tony y Carlos":"Links for Tony and Carlos","Enlace privado de solo lectura: ven sus compras compartidas y lo que deben. Se actualiza solo.":"Private read-only link: they see their shared purchases and what they owe. Updates automatically.",
  "Copiar enlace":"Copy link","Compartir enlace":"Share link","Cambiar enlace":"Change link","Activo":"On","Inicia sesión con Google para usar enlaces.":"Sign in with Google to use links.",

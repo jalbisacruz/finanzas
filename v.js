@@ -72,12 +72,31 @@ window.REG=null;let FS=null;const today=()=>new Date().toLocaleDateString('en-CA
 const r2=n=>Math.round((+n||0)*100)/100;
 window.regOpen=()=>{REG=REG||{by:DOC.buyers[0],store:'',date:today(),total:'',tax:'',items:[],scan:false};regDraw();setTimeout(()=>$('regbox').scrollIntoView({behavior:'smooth'}),50)};
 const P3N=()=>P3.map(x=>[x,DOC.names[x]||x]);
+// v202: elegir una tienda de la lista de Joe o escribir una nueva
+const stNorm=s=>String(s??'').trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function stList(){if(!DOC||!Array.isArray(DOC.stores))return [];const seen=new Set();return DOC.stores.filter(s=>{if(typeof s!=='string'||!s.trim()||s.length>60)return false;const k=stNorm(s);if(seen.has(k))return false;seen.add(k);return true}).slice(0,60)}
+function stMatch(v){const n=stNorm(v);return n?stList().find(s=>stNorm(s)===n):undefined}
+function stPickHtml(){const L=stList();if(!L.length||!REG)return '';const tx=(es,en)=>ES?es:en;
+ const v=String(REG.store||''),n=stNorm(v),sel=stMatch(v);let rows=L,filtered=false;
+ if(REG._stType&&n){filtered=true;rows=L.filter(s=>stNorm(s).includes(n));rows.sort((a,b)=>Number(stNorm(b).startsWith(n))-Number(stNorm(a).startsWith(n)))}
+ else if(sel&&!REG._stAll){rows=[sel,...L.filter(s=>s!==sel)]}
+ const all=!!REG._stAll,limit=filtered?12:6,shown=all?rows:rows.slice(0,limit);
+ let h=shown.map(s=>{const on=sel===s;return '<button type="button" class="chip'+(on?' on':'')+'" data-st="'+L.indexOf(s)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(s)+'</button>'}).join('');
+ if(rows.length>limit)h+='<button type="button" class="chip stmore" data-stmore="1" aria-expanded="'+(all?'true':'false')+'">'+(all?tx('Ver menos','Show less'):tx('Ver todas','Show all')+' ('+rows.length+')')+'</button>';
+ if(filtered&&!rows.length)h='<span class="muted stnew">'+esc(tx('Tienda nueva: se enviará «'+v.trim()+'».','New store: «'+v.trim()+'» will be sent.'))+'</span>';
+ return h}
+function stPaint(){const b=document.getElementById('rstores');if(b)b.innerHTML=stPickHtml()}
+window.stInput=el=>{REG.store=el.value;REG._stType=true;stPaint()};
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('#rstores button'):null;if(!b||!REG)return;
+ if(b.dataset.stmore){REG._stAll=!REG._stAll;stPaint();return}
+ if(b.dataset.st!==undefined){const s=stList()[+b.dataset.st];if(s===undefined)return;const el=document.getElementById('rstore');REG.store=s;REG._stType=false;REG._stAll=false;if(el){el.value=s;if(document.activeElement===el)el.blur()}stPaint()}});
+
 window.regDraw=regDraw;function regDraw(){const b=$('regbox');if(!b)return;if(!REG){b.innerHTML='';return}const R=REG,cats=DOC.cats||[];
  const chip=(on,lbl,js)=>`<button type="button" class="chip${on?' on':''}" onclick="${js}">${esc(lbl)}</button>`;
  b.innerHTML=`<div class="card" id="regform"><h2>${t('reg')}</h2>${R.scan?`<div class="muted" style="color:#1d4ed8;margin-bottom:6px">${t('scanned')}</div>`:''}
  <button type="button" class="dl" id="vscan" style="background:#334155;margin-bottom:10px" onclick="vScan()">${t('scan')}</button>
  <div class="lbl">${t('buyer')}</div><div class="chips">${DOC.buyers.map(x=>chip(R.by===x,x,`REG.by='${esc(x)}';regDraw()`)).join('')}</div>
- <div class="lbl">${t('store')}</div><input id="rstore" maxlength="60" value="${esc(R.store)}" oninput="REG.store=this.value">
+ <div class="lbl">${t('store')}</div>${stList().length?`<input id="rstore" maxlength="60" autocomplete="off" aria-label="${esc(t('store'))}" placeholder="${ES?'Elige abajo o escribe una tienda':'Choose below or type a store'}" value="${esc(R.store)}" oninput="stInput(this)"><div id="rstores" class="chips" role="group" aria-label="${ES?'Tiendas':'Stores'}">${stPickHtml()}</div>`:`<input id="rstore" maxlength="60" value="${esc(R.store)}" oninput="REG.store=this.value">`}
  <div class="g2"><div><div class="lbl">${t('date')}</div><input id="rdate" type="date" value="${esc(R.date)}" onchange="REG.date=this.value"></div><div><div class="lbl">${t('total')}</div><input id="rtot" type="number" inputmode="decimal" step="0.01" value="${R.total}" oninput="REG.total=this.value"></div></div>
  <div class="lbl">${t('tax')}</div><input id="rtax" type="number" inputmode="decimal" step="0.01" value="${R.tax}" oninput="REG.tax=this.value">
  <div class="lbl">${t('items')}</div>${R.items.map((it,i)=>`<div class="itr"><div class="g2"><input placeholder="${t('note')}" maxlength="40" value="${esc(it.n)}" oninput="REG.items[${i}].n=this.value"><input type="number" inputmode="decimal" step="0.01" placeholder="$0" value="${it.a}" oninput="REG.items[${i}].a=this.value"></div>
@@ -91,7 +110,7 @@ window.vFsLib=()=>fsLib();async function fsLib(){if(FS)return FS;const V='11.10.
 window.regSend=async()=>{const R=REG,e=$('rerr'),tot=r2(R.total),tax=r2(R.tax),items=R.items.filter(x=>+x.a>0).map(x=>({n:String(x.n||'').slice(0,40),a:r2(x.a),own:x.own.filter(k=>P3.includes(k)).slice(0,3),c:String(x.c||'').slice(0,60)}));
  if(!R.store.trim()||!(tot>0)){e.textContent=t('needT');return}if(r2(items.reduce((s,x)=>s+x.a,0)+tax)>tot+0.004){e.textContent=t('over');return}
  const btn=$('rsend');btn.disabled=true;btn.textContent=t('sending');
- try{const{F,db}=await fsLib();const d={by:R.by,store:R.store.trim().slice(0,60),date:/^\d{4}-\d{2}-\d{2}$/.test(R.date)?R.date:today(),total:tot,at:F.serverTimestamp(),scan:!!R.scan};if(tax>0)d.tax=tax;if(items.length)d.items=items;
+ try{const{F,db}=await fsLib();const d={by:R.by,store:(stMatch(R.store)||R.store.trim()).slice(0,60),date:/^\d{4}-\d{2}-\d{2}$/.test(R.date)?R.date:today(),total:tot,at:F.serverTimestamp(),scan:!!R.scan};if(tax>0)d.tax=tax;if(items.length)d.items=items;
   await F.addDoc(F.collection(db,'shares',tok,'inbox'),d);REG=null;localStorage.setItem('vsent-'+tok,(+localStorage.getItem('vsent-'+tok)||0)+1);regDraw();$('regok').textContent=t('sent')}
  catch(x){console.error(x);e.textContent=t('sendErr');btn.disabled=false;btn.textContent=t('send')}};
 // escaneo (Firebase AI Logic + App Check, sin iniciar sesión). La foto no se guarda.

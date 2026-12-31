@@ -17,7 +17,7 @@ async function inboxLoad(force){if(!(window.fbUser&&fbUser())||!window.fbInbox||
  out.sort((a,b)=>inbAt(b)-inbAt(a)||String(b.date||'').localeCompare(String(a.date||'')));const ch=JSON.stringify(out.map(x=>x.id))!==JSON.stringify(INBOX.map(x=>x.id));INBOX=out;if(ch&&typeof tab!=='undefined'&&(tab==='ini'||tab==='mov'))render()}
 const inbStr=(v,n)=>String(v??'').slice(0,n);
 function inboxOpen(id){const x=INBOX.find(y=>y.id===id);if(!x)return;editP();const cats=pCats(),ok3=['Yo','Tony','Carlos'];
- D.store=inbStr(x.store,60)||D.store;if(/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))D.date=x.date;D.total=r2(+x.total||0);if(+x.tax>0&&+x.tax<D.total)D.tax=r2(+x.tax);
+ D.store=(window._v202&&x.store?window._v202.resolve(inbStr(x.store,60)):inbStr(x.store,60))||D.store;if(/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))D.date=x.date;D.total=r2(+x.total||0);if(+x.tax>0&&+x.tax<D.total)D.tax=r2(+x.tax);
  D.list=(Array.isArray(x.items)?x.items:[]).slice(0,50).filter(i=>+i.a>0).map(i=>{const own=(Array.isArray(i.own)?i.own:[]).filter(w=>ok3.includes(w));const c=cats.includes(i.c)?i.c:null;return {a:r2(i.a),n:inbStr(i.n,40),own:own.length?own:ok3,...(c?{c}:{})}});
  D._io=D.list.length>0;D.paidBy=inbStr(x.by,20);D.method='';D._inbox={t:x.t,id:x.id,link:x.link};D.inboxId=inbStr(x.id,60);recomputeEq();drawP()}
 const _drawPV72=drawP;drawP=function(){_drawPV72();if(!D||!D.paidBy)return;D.method='';

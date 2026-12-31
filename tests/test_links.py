@@ -20,7 +20,7 @@ with app(ROOT,init="localStorage.setItem('finanzas-sync-uid','u1');",routes=R) a
     for d in (dt,dc):
         s=json.dumps(d,ensure_ascii=False)
         for k in FORBID: check('"%s"'%k not in s,'forbidden key %s'%k)
-        want={'v','who','lang','names','from','months','updatedAt','owner','buyers','cats'}
+        want={'v','who','lang','names','from','months','updatedAt','owner','buyers','cats','stores'}
         if d.get('who')=='Tony':
             want=want|{'billSheet'};bs=d['billSheet'];s=json.dumps(bs)
             check(bs.get('k') and 'rows' in bs,bs)

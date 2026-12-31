@@ -284,5 +284,5 @@ if(typeof render==='function'){
   };
 }
 
-window._v183={epAssignedPayday,epSuggestNext,epCycleSum,epApplyHtml,epSettledLast,paintSettled};
+window._v183={epAssignedPayday,epSuggestNext,epCycleSum:typeof epCycleSum==="function"?epCycleSum:undefined,epApplyHtml,epSettledLast,paintSettled};
 })();

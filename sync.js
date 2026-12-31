@@ -164,7 +164,7 @@ async function doPush(){if(!user||blocked)return;clearTimeout(pushT);pushT=null;
  window.onLocalSave=()=>{if(!user||applying)return;setS('pend');if(!ready)return;plan(1500)};
  window.fbSyncNow=async()=>{await pull(true);await push();rerender()};
  // v106: reconciliación. base = updatedAt de la nube con el que este dispositivo quedó igual la última vez; dirty = hay cambios locales sin subir.
- function useCloud(d){applying=true;window.__syncApplying=true;try{setState(JSON.parse(d.state))}finally{applying=false;window.__syncApplying=false}setBase(+d.updatedAt||0);setSynced(+(getState()||{}).updatedAt||+d.updatedAt||0,d.state);clearDirty();slog('use-cloud',{cu:+d.updatedAt||0});rerender();if((+d.ver||0)<CLIENT_V){if(ready)push();else needStamp=true}}
+ function useCloud(d){applying=true;window.__syncApplying=true;try{setState(JSON.parse(d.state))}finally{applying=false;window.__syncApplying=false}setBase(+d.updatedAt||0);setSynced(+(getState()||{}).updatedAt||+d.updatedAt||0,d.state);clearDirty();slog('use-cloud',{cu:+d.updatedAt||0});rerender();if((+d.ver||0)<CLIENT_V){if(ready)push();else needStamp=true}if(ready&&!conflictOpen&&window._v202)window._v202.refresh()}
  async function keepCopy(st,label){try{if(!user||!st)return;const d=new Date(),p=n=>String(n).padStart(2,'0'),id=d.toLocaleDateString('en-CA')+'_'+p(d.getHours())+'-'+p(d.getMinutes())+'-'+p(d.getSeconds())+'_antes-de-'+label;
   await F.setDoc(F.doc(bcol(),id),{state:typeof st==='string'?st:JSON.stringify(st),createdAt:Date.now(),updatedAt:(typeof st==='string'?JSON.parse(st):st).updatedAt||0,label:(label==='nube'?'Antes de usar la nube':'Antes de usar este dispositivo')+' · '+d.toLocaleString('es-US')})}catch(e){console.warn('keepCopy',e)}}
  function reconcile(d){if(!d)return;if(tooNew(d))return block();if(conflictOpen)return;
@@ -223,6 +223,7 @@ function conflictDlg(d){conflictOpen=true;const S=getState(),cu=+d.updatedAt||0,
    // v112: restaurar un archivo ya no pisa a ciegas la nube: si la nube es más nueva que el archivo, se pregunta (por defecto la nube)
    if(c.exists()&&(+c.data().updatedAt||0)>(+getState().updatedAt||0)){localStorage.removeItem(BASE_K);setReady(true);reconcile(c.data())}else{if(c.exists())setBase(+c.data().updatedAt||0);setReady(true);await push()}}else await firstLink()}catch(e){console.warn(e);setS('err');setReady(true);return}
   setReady(true);if((isDirty()||needStamp)&&!conflictOpen){needStamp=false;push()}
+  if(u&&!conflictOpen&&window._v202)window._v202.refresh(); // v202: actualiza la lista de tiendas de los enlaces existentes
   unsub=F.onSnapshot(ref(),{includeMetadataChanges:true},sn=>{if(!sn.exists())return;
    if(!sn.metadata.hasPendingWrites&&!sn.metadata.fromCache&&ready)reconcile(sn.data());
    setS(sn.metadata.hasPendingWrites?'pend':sn.metadata.fromCache&&!navigator.onLine?'offline':'ok');
