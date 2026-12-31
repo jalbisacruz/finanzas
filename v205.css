@@ -1,0 +1,163 @@
+/* v205: estilo bancario, tarjetas claras y acentos azules en los títulos. */
+@media screen{
+html{background:#eceff3;background-attachment:fixed}
+html body{background:#eceff3;background-attachment:fixed}
+html body #chipbar{background:#eceff3f5;border-bottom:0}
+
+html body :is(#v,dialog) .card:not(.hero):not(#herocard):not(.p),
+html body #bancobox>.card:not(.hero):not(#herocard){
+ background-color:#fff;
+ border:1px solid #dde2e8;
+ border-radius:10px;
+ box-shadow:0 1px 2px rgba(15,23,42,.04);
+ color:#1e293b;
+}
+html body #v>.card:not(.hero):not(#herocard):not(.p){padding:13px 15px}
+html body #v>.card.colb.col:not(.hero){padding:14px 15px}
+html body #v{padding-left:12px;padding-right:12px;padding-top:14px}
+html body #v>.card{margin-bottom:10px}
+html body #v #herocard,html body #v .card.hero{border-radius:10px}
+
+html body #bancobox{background:#f6f7f9;border:0;border-radius:10px;box-shadow:none}
+html body :is(#v,dialog) .card.p:not(.hero){background:#f6f7f9;border:0;border-radius:6px;box-shadow:none}
+html body :is(#v,dialog) .p:not(.card){background:#f6f7f9;box-shadow:none;border-radius:6px}
+
+html body button.scb{background:#fff;border:1px solid #dde2e8;border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html body #cal .cmd{border-color:#e5e9ef}
+html body #cal .cseg{background:#fff;border:0;box-shadow:none}
+
+html body :is(#v,dialog,#drawer) .card:not(.hero):not(#herocard) :is(button.sec,button.chip:not(.on),.chip:not(.on)):not(.hero *),
+html body :is(#v,dialog,#drawer) :is(button.sec,button.chip:not(.on),.chip:not(.on)):not(.hero *):not(#herocard *),
+html body #chipbar .nchip{
+ background:#eef1f5;
+ color:#1e3a8a;
+ border:0;
+ box-shadow:none;
+ border-radius:6px;
+}
+html body :is(#v,dialog,#drawer) .chip:not(.hero *):not(#herocard *){border-radius:6px}
+html body #chipbar .nchip{background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html body :is(#v,dialog) .chip.on:not(.hero *){box-shadow:none}
+html body #v #baltog{border-radius:6px;font-weight:600;margin-top:10px!important}
+
+html body :is(#v,dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),select,textarea):not(.hero *){
+ border:1px solid #d5dbe3;
+ background-color:#f7f8fa;
+ border-radius:6px;
+ box-shadow:none;
+ color:#1e293b
+}
+html body :is(#v,dialog) :is(input,select,textarea):focus-visible,
+html body :is(#v,dialog) button:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+
+html body :is(#v,dialog) .card:not(.hero):not(#herocard){
+ font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
+ font-variant-numeric:tabular-nums;
+}
+html body :is(#v,dialog) .card:not(.hero):not(#herocard) :is(h2,h3,h4,button,input,select,textarea,summary),
+html body nav button{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif}
+html body :is(#v,dialog) .card:not(.hero):not(#herocard)>h2{
+ align-items:center;color:#1e293b;
+ margin-bottom:12px;
+}
+html body :is(#v,dialog) .card.colb>h2{gap:8px}
+html body :is(#v,dialog) .card.col>h2{margin-bottom:0}
+
+html body :is(#v,dialog) .card.colb>h2>i.cv{
+ order:99;margin-left:auto;
+ display:inline-flex;align-items:center;justify-content:center;
+ width:16px;height:22px;line-height:1;font-size:15px;color:#475569;
+}
+html body :is(#v,dialog) .card.colb>h2:has(>span:not([hidden]))>i.cv{margin-left:2px}
+html body :is(#v,dialog) .card.colb>h2>span{margin-left:auto;font-weight:500}
+
+html body #v #plancard.col>h2>span.muted{font-weight:500}
+
+html body :is(#v,dialog) .row:not(.hero *):not(:last-child){border-bottom-color:#e5e9ef}
+html body #v .ckr{border-bottom-color:#e5e9ef}
+html body #v #balcard>.row{align-items:center}
+html body #v #balcard>.row:last-of-type{border-bottom-color:transparent}
+
+html body #v #v165hoy{padding:14px 15px!important}
+html body #v #v165hoy-rev{
+ position:relative;font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif!important;color:#1e293b;
+}
+html body #v #remcard{padding:4px 6px 4px 15px}
+html body #v #remcard .remrow{border-bottom-color:#e5e9ef}
+html body #v #remcard .remgo{font-size:14.5px;font-weight:450;display:block;padding-top:10px;padding-bottom:10px;min-height:42px;box-sizing:border-box}
+html body #v #remcard .remx{color:#64748b}
+html body :is(#v,dialog) details>summary:not(.hero *){border-color:#e5e9ef}
+
+html body dialog{background:#fff;color:#1e293b;border:1px solid #dde2e8;border-radius:10px;box-shadow:0 18px 50px rgba(15,23,42,.20)}
+html body #drawer{background:#fff;border-right:0}
+html body nav{background:#fff;border-top:1px solid #dde2e8;box-shadow:none}
+html body nav button:not(.on){color:#475569}
+html body :is(#v,dialog) .muted:not(.hero *),
+html body :is(#v,dialog) .cv:not(.hero *){color:#475569}
+html body #v .opsh{color:#334155}
+
+html body :is(#v,dialog) .card:not(.hero):not(#herocard)>h2,
+html body #v #balcard>.row:first-child{
+ border-left:3px solid #2563eb;
+ padding-left:10px;
+}
+html body :is(#v,dialog) .card:not(.hero):not(#herocard)>h2{
+ font-size:17px;font-weight:650;letter-spacing:-.005em;line-height:1.35;color:#1e293b;
+ padding-top:1px;padding-bottom:1px
+}
+html body :is(#v,dialog) .card:not(.hero):not(#herocard):not(.col)>h2{margin-bottom:10px}
+html body #v #balcard>.row:first-child{padding-top:1px;padding-bottom:1px;margin-bottom:9px;align-items:center}
+html body #v #balcard>.row:first-child>.n{font-size:17px!important;font-weight:650!important}
+html body #v #balv{font-size:20px!important;font-weight:650}
+html body :is(#v,dialog) .card:not(.hero):not(#herocard) .row:not(#balcard>.row:first-child){padding-top:8px;padding-bottom:8px;font-size:15.5px}
+html body #v #v165hoy-rev{font-size:16px!important;font-weight:600!important;border-left:3px solid #2563eb!important;padding-left:10px!important;padding-top:1px!important;padding-bottom:1px!important;padding-right:24px!important}
+html body #v #remcard .remgo{padding-left:0}
+
+
+html body #v #balcard>.row:first-child{
+ border-left:3px solid #2563eb !important;
+ padding-left:10px !important;
+ padding-bottom:1px;
+}
+html body #v #balcard>.row:not(:first-child){padding-left:13px}
+
+html body #v #v165hoy-rev{box-sizing:border-box !important;width:100% !important}
+
+html body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif}
+html body :is(#v,dialog,#drawer){font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif}
+html body dialog :is(h1,h2,h3,h4,button,input,select,textarea,summary,label),
+html body :is(#v,#drawer) :is(button,input,select,textarea,summary,label){
+ font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif
+}
+html body :is(#v,dialog,#drawer) :is(input,select,textarea):focus-visible:not([type=checkbox]):not([type=radio]):not([type=range]){
+ border-color:#2563eb;
+ background-color:#fff;
+ outline:2px solid #2563eb;
+ outline-offset:0;
+ box-shadow:0 0 0 3px rgba(37,99,235,.14)
+}
+html body :is(#v,dialog,#drawer) :is(button.sec,button.chip,.chip):focus-visible{
+ outline:2px solid #2563eb;outline-offset:1px
+}
+
+/* Diálogos, calendario y tarjetas con títulos propios */
+html body dialog h2:not(.card h2):not(.hero h2){
+ border-left:3px solid #2563eb;padding-left:10px;
+ font-size:18px;font-weight:650;line-height:1.35;color:#1e293b;align-items:center
+}
+html body #v #gastocard>div:first-child{
+ border-left:3px solid #2563eb;padding-left:10px;font-weight:600;line-height:1.4
+}
+html body #cal .card>.ch3{
+ border-left:3px solid #2563eb;padding-left:10px;color:#1e293b;line-height:1.35
+}
+html body #cal .cseg,html body #v199bal .v199seg{
+ background:#eef1f5;border:0;border-radius:8px;box-shadow:none
+}
+html body #cal .cseg button,html body #v199bal .v199seg button{border:0;border-radius:6px}
+html body :is(#v,dialog) :is(th,td){border-color:#e5e9ef}
+html body #drawer :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]),select,textarea){
+ border:1px solid #d5dbe3;background-color:#f7f8fa;border-radius:6px;box-shadow:none
+}
+html body :is(#v,dialog,#drawer) :is(input[type=checkbox],input[type=radio]){accent-color:#2563eb}
+}

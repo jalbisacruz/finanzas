@@ -6,7 +6,12 @@ if(!document.getElementById('v'))return;
 // ---------- contraste: la hoja queda al final ----------
 function lastStyle(){
  const l=document.getElementById('v204css');
- if(l&&document.head.lastElementChild!==l)document.head.appendChild(l);
+ const n=document.getElementById('v205css');
+ if(!n){if(l&&document.head.lastElementChild!==l)document.head.appendChild(l);return;}
+ const last=document.head.lastElementChild;
+ if(l&&last===n&&n.previousElementSibling===l)return;
+ if(l)document.head.appendChild(l);
+ document.head.appendChild(n);
 }
 lastStyle();
 

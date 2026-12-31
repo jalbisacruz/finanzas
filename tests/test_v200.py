@@ -86,12 +86,12 @@ with run("window.__authDelay=2000;window.__authOut=true;") as pg:
     check(not pg.errors, f'errores: {pg.errors}')
 
 # ============ 4) cerrar el aviso «Conectando…» no lo vuelve a abrir ============
-with run("window.__authDelay=1500;window.__authOut=true;") as pg:
+with run("window.__authHold=true;window.__authOut=true;") as pg:
     E = pg.evaluate
     pg.wait_for_timeout(200)
     E(scan_call()); pg.wait_for_timeout(100)
     check(E(DLG)['connecting'], 'conectando')
-    pg.click('#v200close'); pg.wait_for_timeout(2200)
+    pg.click('#v200close'); E("__authRelease()"); pg.wait_for_timeout(300)
     check(not E("document.getElementById('dlg').open"), 'cerrado por el usuario y no reabre')
     check(not pg.errors, f'errores: {pg.errors}')
 

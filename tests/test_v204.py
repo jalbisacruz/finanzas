@@ -49,7 +49,7 @@ with app(ROOT,state=S,width=390,height=844,new_look=True,expand=False) as pg:
  sw=open(os.path.join(ROOT,'sw.js')).read()
  check(int(re.search(r"const C='finanzas-v(\d+)'",sw).group(1))>=204,'caché actualizada')
  check("'./v204.js'" in sw and "'./v204.css'" in sw,'archivos nuevos en caché')
- check(E("!!document.getElementById('v204css')&&document.head.lastElementChild.id==='v204css'"),'v204.css cargada al final')
+ check(E("!!document.getElementById('v204css')&&(document.getElementById('v205css') ? document.getElementById('v204css').nextElementSibling===document.getElementById('v205css')&&document.head.lastElementChild.id==='v205css' : document.head.lastElementChild.id==='v204css')"),'v204.css cargada y v205.css después cuando existe')
 
  # reparaciones
  p=E(GET,'single')
@@ -104,8 +104,12 @@ with app(ROOT,state=S,width=390,height=844,new_look=True,expand=False) as pg:
  const r={sec:q('.sec').boxShadow,chip:q('.chip').boxShadow,input:q('input').borderTopColor,row:q('.row').borderBottomColor,muted:ratio(q('.muted').color)};
  box.remove();return r;
  }""")
- check('inset' in ctl['sec'] and 'inset' in ctl['chip'],'botones y filtros con borde '+str(ctl))
- check(ctl['input']=='rgb(132, 148, 168)' and ctl['row']=='rgb(203, 213, 225)','campos y separadores '+str(ctl))
+ if E("!!document.getElementById('v205css')"):
+  check(ctl['sec']=='none' and ctl['chip']=='none','botones y filtros sin contorno '+str(ctl))
+  check(ctl['input']=='rgb(213, 219, 227)' and ctl['row']=='rgb(229, 233, 239)','campos y separadores suaves '+str(ctl))
+ else:
+  check('inset' in ctl['sec'] and 'inset' in ctl['chip'],'botones y filtros con borde '+str(ctl))
+  check(ctl['input']=='rgb(132, 148, 168)' and ctl['row']=='rgb(203, 213, 225)','campos y separadores '+str(ctl))
  check(ctl['muted']>=4.5,'texto secundario legible '+str(ctl))
 
  # banco y flujos
@@ -182,7 +186,8 @@ with app(ROOT,state=S,width=390,height=844,new_look=True,expand=False) as pg:
  check(not is_open(pg,'plancard'),'restaurar la PWA desde caché cierra secciones')
 
  pg.emulate_media(color_scheme='dark')
- check(E("getComputedStyle(document.body).backgroundColor==='rgb(226, 232, 240)'"),'tema claro existente se mantiene')
+ expected_bg='rgb(236, 239, 243)' if E("!!document.getElementById('v205css')") else 'rgb(226, 232, 240)'
+ check(E("getComputedStyle(document.body).backgroundColor")==expected_bg,'tema claro existente se mantiene')
  check(not pg.errors,'sin errores de consola '+str(pg.errors))
 
 print('test_v204 OK',ok)
