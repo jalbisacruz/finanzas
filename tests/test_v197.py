@@ -227,11 +227,12 @@ with app(ROOT, state=make_state(), now='2026-12-20T16:00:00', width=390, height=
     near(e_wm31['a'], WM_CAL_BANK, 'wm Dec 31 bank net')
     check('según calendario · 48 h' in e_wm31['label'] and 'OnePay' in e_wm31['label'], f'wm Dec 31 label: {e_wm31}')
 
-    # Priority 4: Partial future week (Jan 14: only Thu Dec 31 & Fri Jan 1) -> INCOMPLETE, falls back to last check!
+    # Priority 4 (v207): Partial future week (Jan 14: only Thu Dec 31 & Fri Jan 1) -> INCOMPLETE,
+    # se completa repitiendo la última semana programada (Dec 24-30, 39.5 h) en vez del último cheque.
     e_yw_jan14 = E("_v197.estPay('yw','2027-01-14')")
-    check(e_yw_jan14['src'] == 'last' and e_yw_jan14['partial'] is True, f'yw Jan 14 partial fallback: {e_yw_jan14}')
-    near(e_yw_jan14['a'], YW_FALL, 'yw Jan 14 fallback amount (680 * 17/16)')
-    check('calendario incompleto' in e_yw_jan14['label'], f'yw Jan 14 incomplete label: {e_yw_jan14}')
+    check(e_yw_jan14['src'] == 'repeat' and e_yw_jan14['partial'] is True, f'yw Jan 14 partial -> repeated week: {e_yw_jan14}')
+    near(e_yw_jan14['a'], YW_395, 'yw Jan 14 = repeated week 39.5 h')
+    check('según calendario + última semana repetida · 39.5 h' in e_yw_jan14['label'], f'yw Jan 14 repeated label: {e_yw_jan14}')
 
     # Plan del mes uses estPay consistently
     pn = E("(()=>{const P=planNums();return {yw:P.ywLines,wm:P.wmLines,inc:P.inc}})()")
@@ -248,7 +249,7 @@ with app(ROOT, state=make_state(), now='2026-12-20T16:00:00', width=390, height=
     near(P[1]['yw']['a'], YW_47, 'v192 Dec 31 yw = cal 47h')
     near(P[1]['wm']['a'], WM_CAL_BANK, 'v192 Dec 31 wm = cal 48h - OnePay')
     near(P[2]['yw']['a'], YW_395, 'v192 Jan 7 yw = cal 39.5h (Tue/Wed off)')
-    near(P[3]['yw']['a'], YW_FALL, 'v192 Jan 14 yw = fallback (partial cal)')
+    near(P[3]['yw']['a'], YW_395, 'v192 Jan 14 yw = repeated week 39.5 h (v207)')
     check(P[3]['yw']['partial'] is True, 'v192 Jan 14 marked partial')
 
     # Disponible proyectado includes BOTH YoWash (cal) and Walmart (cal) even though both are Pendiente!
@@ -324,7 +325,7 @@ with app(ROOT, lang='en', state=make_state(), now='2026-12-20T16:00:00', width=3
     ec = E("_v197.estPay('yw','2026-12-24')")
     check('from calendar · 47 h' in ec['label'], f'EN cal label: {ec}')
     ep = E("_v197.estPay('yw','2027-01-14')")
-    check('incomplete calendar' in ep['label'], f'EN partial label: {ep}')
+    check('from calendar + last scheduled week repeated · 39.5 h' in ep['label'], f'EN partial label (v207): {ep}')
     check(not pg.errors, f'EN errors: {pg.errors}')
 
 print('test_v197 OK', ok)

@@ -130,6 +130,12 @@ function estPay(job,payday,opts){
     return {job:'wm',d:payday,a:cal.a,gross:cal.gross,rawGross:cal.rawGross,ep:cal.ep,cy:cal.ep,h:cal.h,src:'cal',est:true,partial:false,label,pa,pb};
   }
 
+  // v207: calendario incompleto → completar los días que faltan repitiendo la última semana programada del trabajo
+  // (solo si ese trabajo tiene turnos en el calendario; si no, respaldo de siempre).
+  if(window._v207&&typeof window._v207.fill==='function'){
+    try{const rep=window._v207.fill(job,payday,opts,cal);if(rep&&rep.a>0)return rep}catch(e){console.warn('v207 fill',e)}
+  }
+
   // 4) Respaldo (último cheque / último depósito de Walmart)
   const partial=!!cal.partial,pNote=partial?' · '+tt('calendario incompleto'):'';
   if(job==='yw'){
