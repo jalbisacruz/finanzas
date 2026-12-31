@@ -174,7 +174,7 @@ if(typeof render==='function'){const _r=render;render=function(){const r=_r.appl
   const c=document.getElementById('v199bal');
   if(c&&typeof tab!=='undefined'&&tab==='rep'){let nc=null;try{nc=typeof navCol==='object'&&navCol?navCol:null}catch(e){}
     if(!nc){try{nc=JSON.parse(localStorage.getItem('finanzas-collapsed')||'{}')}catch(e){nc={}}}
-    if(!('rep:v199bal' in nc))c.classList.remove('col')}
+    if(window.V114_LEGACY_OPEN&&!('rep:v199bal' in nc))c.classList.remove('col')}
 }catch(e){}return r}}
 
 // ---------- PDF ----------

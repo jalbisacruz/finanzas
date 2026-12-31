@@ -84,7 +84,10 @@ with app(ROOT, state=ST, now='2026-12-26T10:00:00', width=390, height=900, new_l
         check(cid in ids, f'tarjeta existente {cid} sigue: {ids}')
     sc = E("()=>[...document.querySelectorAll('#scrow button')].map(b=>b.textContent.trim())")
     check(sc[:3] == ['📄Mi resumen', '📄Tony', '📄Carlos'] and '🏦Balance' in sc, f'atajos: {sc}')
-    check(not E("document.getElementById('v199bal').classList.contains('col')"), 'la tarjeta empieza abierta')
+    if int(E("CODE_V").replace('v','')) >= 204:
+        check(E("document.getElementById('v199bal').classList.contains('col')"), 'v204: la tarjeta empieza cerrada')
+        E("goSec('v199bal')")
+    check(not E("document.getElementById('v199bal').classList.contains('col')"), 'la tarjeta se puede abrir')
     heads = E("()=>[1,2,3,4,5].map(n=>!!document.getElementById('v199h'+n))")
     check(all(heads), f'5 bloques: {heads}')
     for tid in ['v199sum', 'v199pos', 'v199inc', 'v199exp', 'v199evo']:
@@ -177,7 +180,7 @@ with app(ROOT, state=ST, now='2026-12-26T10:00:00', width=390, height=900, new_l
 
 # ============ 2) inglés ============
 with app(ROOT, state=ST, lang='en', now='2026-12-26T10:00:00', width=390, height=900, new_look=True, expand=False) as pg:
-    pg.evaluate("()=>{tab='rep';render()}"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{tab='rep';render();goSec('v199bal')}"); pg.wait_for_timeout(300)
     txt = pg.evaluate("document.getElementById('v199bal').innerText")
     check('Financial statement' in txt and 'assets (what you have)' in txt.lower() and 'Year 2026' in txt, f'inglés: {txt[:200]}')
     check(pg.evaluate("document.documentElement.scrollWidth") <= 390, 'sin desbordamiento en inglés')
@@ -187,7 +190,7 @@ with app(ROOT, state=ST, lang='en', now='2026-12-26T10:00:00', width=390, height
 # ============ 3) iPhone: visor de PDF dentro de la app, igual que «Mi resumen» ============
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 with app(ROOT, state=ST, now='2026-12-26T10:00:00', width=390, height=900, new_look=True, expand=False, ctx_opts={'user_agent': UA}) as pg:
-    pg.evaluate("()=>{tab='rep';render()}"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{tab='rep';render();goSec('v199bal')}"); pg.wait_for_timeout(300)
     pg.click('#v199pdf'); pg.wait_for_timeout(3000)
     v = pg.evaluate("()=>{const o=document.getElementById('pdfview');return o?[o.dataset.ok,o.querySelector('.pvname').textContent,!!o.querySelector('#pvshare')]:null}")
     check(v and v[0] in ('1', 'iframe') and v[1].startswith('Balance-financiero') and v[2], f'visor iPhone: {v}')

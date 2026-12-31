@@ -1,6 +1,9 @@
 // ---------- navegación: colapsables y volver arriba (v79: sin menú ☰ ni barra de chips; la barra de abajo tiene las 4 pantallas) ----------
 Object.assign(EN,{"Menú":"Menu","Secciones":"Sections","Volver arriba":"Back to top","Mes":"Month","Plegar o desplegar":"Collapse or expand","Sección":"Section"});
-const NAV_COL='finanzas-collapsed';let navCol={};try{navCol=JSON.parse(localStorage.getItem(NAV_COL)||'{}')}catch(e){}
+const NAV_COL='finanzas-collapsed';// v204: cada vez que se abre la app, todas las secciones empiezan cerradas.
+let navCol={};
+if(window.V114_LEGACY_OPEN){try{navCol=JSON.parse(localStorage.getItem(NAV_COL)||'{}')}catch(e){}}
+else{navCol={'ini:fccard':1,'rep:v199bal':1};try{localStorage.setItem(NAV_COL,JSON.stringify(navCol))}catch(e){}}
 const navTabs=[['ini','🏠','Hoy'],['mov','📝','Movimientos'],['res','📅','Mes'],['rep','📈','Reportes'],['cfg','⚙️','Configuración']];
 function secTitle(c){const h=c.querySelector(':scope>h2');let t='';
  if(h){h.childNodes.forEach(n=>{if(n.nodeType===3)t+=n.textContent;else if(n.tagName!=='SPAN'&&!n.classList.contains('cv'))t+=n.textContent})}

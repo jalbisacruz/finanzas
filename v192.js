@@ -246,7 +246,7 @@ function fcCard(){
   <button class="sec" id="fctog" style="width:100%;margin-top:8px" onclick="fcTog()">${esc(fcOpen?tt('Ocultar el detalle'):tt('Ver cobros y cómo se calcula'))} ${fcOpen?'▴':'▾'}</button>${det}${bud}</div>`;
 }
 // abierta por defecto la primera vez (después se respeta lo que Joe pliegue); la preferencia es solo de pantalla
-function openByDefault(){try{if(typeof navCol==='object'&&navCol&&!('ini:fccard' in navCol)){navCol['ini:fccard']=0;if(typeof NAV_COL==='string')localStorage.setItem(NAV_COL,JSON.stringify(navCol))}}catch(e){}}
+function openByDefault(){try{if(typeof navCol==='object'&&navCol&&!('ini:fccard' in navCol)){navCol['ini:fccard']=window.V114_LEGACY_OPEN?0:1;if(typeof NAV_COL==='string')localStorage.setItem(NAV_COL,JSON.stringify(navCol))}}catch(e){}}
 document.head.insertAdjacentHTML('beforeend','<style>#fccard:not(.col)>h2>span.fchn{display:none}#fccard .fcrow{cursor:pointer}</style>');
 window.fcTog=function(){fcOpen=!fcOpen;if(typeof render==='function')render()};
 window.fcPick=function(i){fcSel=fcSel===i?-1:i;if(typeof render==='function')render()};

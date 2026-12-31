@@ -253,7 +253,7 @@ with app(ROOT, state=make_state(), now='2026-12-20T16:00:00', width=390, height=
 
     # Disponible proyectado includes BOTH YoWash (cal) and Walmart (cal) even though both are Pendiente!
     # Also expand Plan del mes card and take screenshot 1
-    E("()=>{const c=document.getElementById('plancard');if(c)c.classList.remove('col')}")
+    E("()=>{const c=document.getElementById('plancard');if(c&&c.classList.contains('col'))goSec(c.id)}")
     pg.wait_for_timeout(150)
     plan_txt = E("document.getElementById('plancard').innerText")
     check('según calendario · 47 h' in plan_txt, f'Plan shows YW calendar label: {plan_txt}')
@@ -264,6 +264,9 @@ with app(ROOT, state=make_state(), now='2026-12-20T16:00:00', width=390, height=
     sh1 = shot(pg, 'v197-plan-calendario', '#plancard')
 
     # Expand Saldo en los próximos cobros on Dec 31 (has both YW + WM cal) and take screenshot 2
+    # v204: la tarjeta empieza cerrada; se abre tocando su título.
+    if (E("document.getElementById('fccard').classList.contains('col')")):
+        pg.click('#fccard > h2 > .cv')
     pg.click('#fctog')
     pg.wait_for_timeout(150)
     pg.locator('#fcdet .fcrow').nth(1).click()
