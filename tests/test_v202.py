@@ -45,7 +45,7 @@ with app(ROOT,now='2026-12-30T10:00:00',state=S,width=390,height=844,new_look=Tr
  html=pg.content();check(html.index('v202.js?v=202')>html.index('v201.js?v=201'),'index carga v202')
  sw=open(os.path.join(ROOT,'sw.js')).read()
  check(int(re.search(r"const C='finanzas-v(\d+)'",sw).group(1))>=202 and "'./v202.js'" in sw,'sw.js v202')
- check('v.js?v=202' in open(os.path.join(ROOT,'v.html')).read(),'v.html actualiza v.js')
+ check(int((re.search(r'v\.js\?v=(\d+)',open(os.path.join(ROOT,'v.html')).read()) or re.search('(0)','0')).group(1))>=202,'v.html actualiza v.js')
  rules=open(os.path.join(ROOT,'firestore.rules')).read()
  check("allow update: if request.auth != null && resource.data.owner == request.auth.uid" in rules,'reglas permiten actualizar enlaces')
 
