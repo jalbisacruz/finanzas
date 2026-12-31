@@ -8,17 +8,16 @@
 if(typeof EN==='object'&&EN)Object.assign(EN,{
   "Por cobrar a Tony":"To collect from Tony",
   "se resta en el cierre de {0}":"it is subtracted in the {0} closing",
-  "Cuentas {0} − por cobrar Tony (compras de {1}) {2}":"Bills {0} − owed by Tony ({1} purchases) {2}",
-  "Cuentas {0} − compras de este mes {1} − por cobrar Tony (compras de {2}) {3}":"Bills {0} − purchases this month {1} − owed by Tony ({2} purchases) {3}",
+  "Cuentas {0} − Pendiente de {1} {2}":"Bills {0} − Pending from {1} {2}",
+  "Cuentas {0} − compras de este mes {1} − Pendiente de {2} {3}":"Bills {0} − purchases this month {1} − Pending from {2} {3}",
   "Este mes {0} + Pendiente de {1} {2} = {3}":"This month {0} + pending from {1} {2} = {3}",
   "Pendiente de {0}":"Pending from {0}",
   "Este mes":"This month",
   "Total (con meses anteriores)":"Total (including prior months)",
   "Cuentas de Tony {0}":"Tony's bills {0}",
-  "− Por cobrar Tony (compras de {0}) {1}":"− Owed by Tony ({0} purchases) {1}",
+  "− Pendiente de {0} {1}":"− Pending from {0} {1}",
   "− Compras de este mes {0}":"− Purchases this month {0}",
   "Total a transferir {0}":"Total to transfer {0}",
-  "En {0} se pagó la letra completa ({1}); {2} de compras de ese mes quedaron por cobrar este mes.":"In {0} the car letter was paid in full ({1}); {2} of that month's purchases stayed as an amount owed by Tony this month.",
   "De dónde sale lo de Tony":"Where Tony's total comes from",
   "De dónde sale lo de Carlos":"Where Carlos's total comes from"
 });
@@ -26,6 +25,13 @@ const rr=n=>typeof r2==='function'?r2(n):Math.round((+n||0)*100)/100;
 const ff=n=>typeof f==='function'?f(n):'$'+(+n||0).toFixed(2);
 const tt=(k,...a)=>{let s=typeof T==='function'?T(k,...a):k;if(typeof T!=='function')a.forEach((v,i)=>s=s.replace('{'+i+'}',v));return s};
 const mes=k=>typeof lbl==='function'?lbl(k):k;
+function mesPendiente(k){
+ const m=/^\d{4}-(\d{2})$/.exec(String(k||''));
+ if(!m||+m[1]<1||+m[1]>12)return mes(k);
+ const en=typeof LANG==='string'?LANG==='en':(document.documentElement.lang==='en');
+ const names=en?['January','February','March','April','May','June','July','August','September','October','November','December']:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+ return names[+m[1]-1];
+}
 const esc2=s=>typeof esc==='function'?esc(s):String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function creditEv(m){return ((m&&m.events)||[]).filter(e=>e&&e.type==='tonyCredit'&&+e.amount>0.004)}
@@ -33,23 +39,12 @@ function prevCarlos(exceptK){
   return (typeof prevPend==='function'?prevPend():[]).filter(p=>p.k!==exceptK&&p.c&&+p.c.carlosDue>0.005)
     .map(p=>({k:p.k,a:rr(p.c.carlosDue)}));
 }
-function letraNote(fromK,amt){
-  const m=S.months[fromK];if(!m)return '';
-  const ev=(m.events||[]).find(e=>e&&e.type==='tony'&&+e.carryAmt>0.004);
-  if(!ev)return '';
-  const paidLetra=(ev.bills||[]).some(p=>{
-    const b=(m.bills||[]).find(x=>x.id===p.id);
-    return b&&/letra|carro|auto|car\s*(letter|loan|payment)?/i.test(String(b.name||'')+' '+(b.sheetKey||''));
-  });
-  if(!paidLetra)return '';
-  return tt('En {0} se pagó la letra completa ({1}); {2} de compras de ese mes quedaron por cobrar este mes.',mes(fromK),ff(+ev.amount||0),ff(amt||ev.carryAmt));
-}
 function explainTony(k){
   const m=S.months[k];if(!m||typeof calc!=='function')return null;
   const c=calc(m),cr=creditEv(m),carry=rr(sum(cr,e=>+e.amount));
   const purchThis=rr(Math.max(0,(+c.tony||0)-carry));
   return {k,bills:rr(c.bills||0),purchThis,carry,carries:cr.map(e=>({from:e.from||k,a:rr(+e.amount),desc:e.desc||''})),
-    xfer:rr(c.xfer||0),due:rr(c.tonyDue||0),letraNote:cr.map(e=>letraNote(e.from,e.amount)).filter(Boolean)[0]||''};
+    xfer:rr(c.xfer||0),due:rr(c.tonyDue||0)};
 }
 function explainCarlos(k){
   const m=S.months[k];if(!m||typeof calc!=='function')return null;
@@ -77,21 +72,20 @@ function tonyCierreSub(k){
   const ex=explainTony(k);if(!ex)return '';
   let s='';
   if(ex.carry>0.004&&ex.purchThis>0.004&&ex.carries[0])
-    s=tt('Cuentas {0} − compras de este mes {1} − por cobrar Tony (compras de {2}) {3}',ff(ex.bills),ff(ex.purchThis),mes(ex.carries[0].from),ff(ex.carry));
+    s=tt('Cuentas {0} − compras de este mes {1} − Pendiente de {2} {3}',ff(ex.bills),ff(ex.purchThis),mesPendiente(ex.carries[0].from),ff(ex.carry));
   else if(ex.carry>0.004&&ex.carries[0])
-    s=tt('Cuentas {0} − por cobrar Tony (compras de {1}) {2}',ff(ex.bills),mes(ex.carries[0].from),ff(ex.carry));
+    s=tt('Cuentas {0} − Pendiente de {1} {2}',ff(ex.bills),mesPendiente(ex.carries[0].from),ff(ex.carry));
   if(s&&ex.xfer>0.004)s+=(typeof T==='function'?T(' − ya transferido {0}',ff(ex.xfer)):' − ya transferido '+ff(ex.xfer));
   return s;
 }
 function tonyText(k){
-  const ex=explainTony(k);if(!ex||!(ex.carry>0.004||ex.letraNote))return '';
+  const ex=explainTony(k);if(!ex||!(ex.carry>0.004))return '';
   const L=[];
   L.push(tt('Cuentas de Tony {0}',ff(ex.bills)));
   if(ex.purchThis>0.004)L.push(tt('− Compras de este mes {0}',ff(ex.purchThis)));
-  (ex.carries||[]).forEach(c=>L.push(tt('− Por cobrar Tony (compras de {0}) {1}',mes(c.from),ff(c.a))));
+  (ex.carries||[]).forEach(c=>L.push(tt('− Pendiente de {0} {1}',mesPendiente(c.from),ff(c.a))));
   if(ex.xfer>0.004)L.push((typeof T==='function'?T('− Ya transferido a Tony'):'− Ya transferido a Tony')+' '+ff(ex.xfer));
   L.push(tt('Total a transferir {0}',ff(ex.due)));
-  if(ex.letraNote)L.push(ex.letraNote);
   return L.join('\n');
 }
 function carlosText(k){
@@ -188,7 +182,7 @@ function hookSplit(){
       const Splt=prev.apply(this,arguments);if(!Splt)return Splt;
       try{
         const ex=explainTony(k);if(!ex)return Splt;
-        Splt.tonyPurch=ex.purchThis;Splt.carries=ex.carries;Splt.letraNote=ex.letraNote;Splt.due=ex.due;Splt.joeBills=ex.bills;
+        Splt.tonyPurch=ex.purchThis;Splt.carries=ex.carries;Splt.due=ex.due;Splt.joeBills=ex.bills;
       }catch(e){}
       return Splt;
     };
@@ -199,7 +193,7 @@ function hookSplit(){
     pack.drawTonySplit=function(o,R){
       const Splt=R&&R.tonySplit;
       if(Splt&&!(Splt.carries&&Splt.carries.length)&&R&&R.k){
-        const ex=explainTony(R.k);if(ex){Splt.tonyPurch=ex.purchThis;Splt.carries=ex.carries;Splt.letraNote=ex.letraNote;Splt.due=ex.due}
+        const ex=explainTony(R.k);if(ex){Splt.tonyPurch=ex.purchThis;Splt.carries=ex.carries;Splt.due=ex.due}
       }
       const orig=o&&o.row;
       if(orig&&Splt){
@@ -207,14 +201,14 @@ function hookSplit(){
           try{
             const lab=String(l||'');
             if(Splt.carries&&Splt.carries.length&&!o._v188c && /Ya transferido|Already transferred/i.test(lab)){
-              Splt.carries.forEach(c=>orig.call(this,tt('− Por cobrar Tony (compras de {0}) {1}',mes(c.from),'').replace(/\s+$/,''),'- '+ff(c.a),{muted:true}));
+              Splt.carries.forEach(c=>orig.call(this,tt('− Pendiente de {0} {1}',mesPendiente(c.from),'').replace(/\s+$/,''),'- '+ff(c.a),{muted:true}));
               o._v188c=1;
             }
           }catch(e){}
           const r=orig.apply(this,arguments);
           try{
             if(Splt.carries&&Splt.carries.length&&!o._v188c&&/parte de Tony en las compras|Tony's share of purchases/i.test(String(l||''))){
-              Splt.carries.forEach(c=>orig.call(this,tt('− Por cobrar Tony (compras de {0}) {1}',mes(c.from),'').replace(/\s+$/,''),'- '+ff(c.a),{muted:true}));
+              Splt.carries.forEach(c=>orig.call(this,tt('− Pendiente de {0} {1}',mesPendiente(c.from),'').replace(/\s+$/,''),'- '+ff(c.a),{muted:true}));
               o._v188c=1;
             }
           }catch(e){}
@@ -222,7 +216,7 @@ function hookSplit(){
         };
       }
       const r=prev.apply(this,arguments);
-      try{if(orig)o.row=orig;if(Splt&&Splt.letraNote&&o&&typeof o.note==='function')o.note(Splt.letraNote)}catch(e){}
+      try{if(orig)o.row=orig}catch(e){}
       return r;
     };
     if(typeof drawTonySplit==='function')drawTonySplit=pack.drawTonySplit;
@@ -282,5 +276,5 @@ if(typeof rep==='function'){
   };
 }
 
-window._v188={creditEv,prevCarlos,explainTony,explainCarlos,tonyText,carlosText,letraNote,creditRows,tonyCierreSub,carlosLine};
+window._v188={creditEv,prevCarlos,explainTony,explainCarlos,tonyText,carlosText,creditRows,tonyCierreSub,carlosLine,mesPendiente};
 })();

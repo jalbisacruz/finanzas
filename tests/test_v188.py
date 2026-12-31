@@ -1,8 +1,7 @@
 """v188 (DATOS DE EJEMPLO): en Por hacer, el crédito de Tony es una fila como
 «Cobrar a Carlos»; el cierre sigue siendo cuentas − crédito (sin doble conteo).
 En informes, lo pendiente de Carlos de meses anteriores se suma desglosado, y
-se ve de dónde sale cada cifra de Tony (incluido si la letra de Nov se pagó
-completa y el crédito pasó a este mes).
+se ve de dónde sale cada cifra de Tony (incluido lo pendiente de noviembre).
 python3 tests/test_v188.py
 """
 import copy,os,subprocess
@@ -137,7 +136,7 @@ with app(ROOT,state=st(),routes=R,**PHONE) as pg:
     check('Cierre' in todo and ('Dic' in todo or 'dic' in todo.lower()),'hay Cierre Dic')
     check('1,903.67' in todo or '1903.67' in todo.replace(',',''),'total a transferir 1,903.67: '+todo)
     check('1,958.93' in todo or '1958.93' in todo.replace(',','') ,'cuentas 1,958.93 en el cierre')
-    check('compras de' in todo.lower() and ('Nov' in todo or 'nov' in todo.lower()) and '55.26' in todo.replace(',','')
+    check('− Pendiente de noviembre $55.26' in todo and '55.26' in todo.replace(',','')
           ,'cierre nombra el origen del crédito: '+todo)
     brk=E("(()=>{const x=document.getElementById('v188carlosbrk')||document.getElementById('v189carlos');return x?x.innerText:''})()")
     check('Este mes' in brk and ('40.00' in brk.replace(',','') or '$40' in brk),
@@ -158,11 +157,11 @@ with app(ROOT,state=st(),routes=R,**PHONE) as pg:
     # textos cortos
     tx=E("msgShort('tony','2026-12')")
     check('Cuentas de Tony' in tx and ('1,958.93' in tx or '1958.93' in tx.replace(',','')),'texto Tony: cuentas: '+tx)
-    check('Por cobrar Tony' in tx and 'compras de' in tx and '55.26' in tx.replace(',','') and ('Nov' in tx or 'nov' in tx.lower()),
+    check('− Pendiente de noviembre $55.26' in tx and 'Por cobrar Tony (compras de' not in tx,
           'texto Tony: origen del crédito: '+tx)
     check('Total a transferir' in tx and ('1,903.67' in tx or '1903.67' in tx.replace(',','')),'texto Tony: total 1903.67')
-    check('letra completa' in tx.lower() and '511.25' in tx.replace(',','') and '55.26' in tx.replace(',',''),
-          'texto Tony: letra de Nov pagada completa: '+tx)
+    check('se pagó la letra completa' not in tx and 'quedaron por cobrar' not in tx,
+          'texto Tony: sin nota explicativa: '+tx)
 
     cx=E("msgShort('carlos','2026-12')")
     check('Este mes' in cx and ('$40.00' in cx or '40.00' in cx.replace(',','')),'texto Carlos este mes: '+cx)
@@ -177,7 +176,7 @@ with app(ROOT,state=st(),routes=R,**PHONE) as pg:
     check('Cuentas de Tony' in rep and '55.26' in rep.replace(',','') and ('1,903.67' in rep or '1903.67' in rep.replace(',','')),
           'Resumen muestra el origen Tony: '+rep)
     check('Pendiente de' in rep and '23.48' in rep.replace(',','') and 'Este mes' in rep,'Resumen desglosa Carlos: '+rep)
-    check('letra completa' in rep.lower(),'Resumen menciona la letra pagada: '+rep)
+    check('− Pendiente de noviembre $55.26' in rep and 'se pagó la letra completa' not in rep,'Resumen muestra pendiente de noviembre sin nota: '+rep)
     mark(pg)
     loc=pg.locator('#v188rep')
     loc.scroll_into_view_if_needed()

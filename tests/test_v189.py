@@ -135,7 +135,7 @@ with app(ROOT,state=st(),routes=R,**PHONE) as pg:
     check('Transferir a Tony' in info['tony'] and ('1,903.67' in info['tonyAmt'] or '1903.67' in info['tonyAmt'].replace(',','')),
           'una fila Transferir a Tony 1903.67: '+str(info))
     check(('1,958.93' in info['tony'] or '1958.93' in info['tony'].replace(',','')) and '55.26' in info['tony'].replace(',','')
-          and 'compras de' in info['tony'].lower() and ('Nov' in info['tony'] or 'nov' in info['tony'].lower()),
+          and 'Pendiente de noviembre $55.26' in info['tony'],
           'desglose Tony con cuentas y crédito de Nov: '+info['tony'])
     check('Carlos te debe' in info['carlos'] and ('63.48' in info['carlosAmt'].replace(',','') or '63,48' in info['carlosAmt']),
           'una fila Carlos te debe 63.48: '+str(info))

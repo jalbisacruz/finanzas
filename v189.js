@@ -60,7 +60,7 @@ function tonySub(k){
   const parts=[];
   if(ex&&ex.bills>0.004)parts.push(tt('Cuentas de este mes {0}',ff(ex.bills)));
   if(ex&&ex.purchThis>0.004)parts.push(tt('− Compras de este mes {0}',ff(ex.purchThis)).replace(/^− /,'− '));
-  (ex&&ex.carries||[]).forEach(c=>parts.push(tt('− Por cobrar Tony (compras de {0}) {1}',mes(c.from),ff(c.a))));
+  (ex&&ex.carries||[]).forEach(c=>parts.push(tt('− Pendiente de {0} {1}',V.mesPendiente(c.from),ff(c.a))));
   if(ex&&ex.xfer>0.004)parts.push((typeof T==='function'?T('− Ya transferido a Tony'):'− Ya transferido a Tony')+' '+ff(ex.xfer));
   prev.forEach(p=>parts.push('+ '+tt('Pendiente de {0}',mes(p.k))+' '+ff(p.a)));
   if(parts.length)parts.push('= '+ff(tot));
