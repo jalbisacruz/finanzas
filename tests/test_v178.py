@@ -42,7 +42,7 @@ SHOTS=[]
 with app(ROOT,state=state(),routes={'**/v178.js':'/* antes */'},**PHONE) as pg:
     setup(pg);t,R=bal(pg)
     check(R.get('Por cobrar Tony')=='$294.67' and R.get('Cuentas de Tony')=='$805.92','antes = captura de Joe: %s'%R)
-    check('$1,159.61' in t and '$977.06' in t and '$182.55' in t,'antes totales: '+t)
+    check('$1,229.61' in t and '$977.06' in t and '$252.55' in t,'antes totales (+$70.00 de Carlos de meses anteriores, v208): '+t)
     SHOTS.append(snap(pg,'v178-mi-balance-antes-phone.png'))
 # ---------- DESPUÉS ----------
 with app(ROOT,state=state(),**PHONE) as pg:
@@ -55,11 +55,11 @@ with app(ROOT,state=state(),**PHONE) as pg:
     t,R=bal(pg)
     check('Por cobrar Tony' not in R,'sin «Por cobrar Tony»: %s'%R)
     check(R.get('Cuentas de Tony')=='$511.25','Cuentas de Tony = Pendiente $511.25: %s'%R)
-    check(R.get('Débito, efectivo y cheques')=='$727.75' and R.get('Por cobrar Carlos')=='$137.19' and R.get('Tarjetas de crédito')=='$171.14','demás líneas iguales: %s'%R)
-    check('$864.94' in t and '$682.39' in t and '$182.55' in t and 'ya resta $294.67' in t,'totales y nota: '+t)
+    check(R.get('Débito, efectivo y cheques')=='$727.75' and R.get('Por cobrar Carlos')=='$207.19' and R.get('Tarjetas de crédito')=='$171.14','demás líneas iguales: %s'%R)
+    check('$934.94' in t and '$682.39' in t and '$252.55' in t and 'ya resta $294.67' in t,'totales y nota: '+t)
     SHOTS.append(snap(pg,'v178-mi-balance-despues-phone.png'))
     # cerrado (sin detalles): mismas cifras arriba
-    E("BAL_OPEN=false;render()");t2=pg.inner_text('#balcard');check('$864.94' in t2 and '$682.39' in t2,'resumen cerrado: '+t2)
+    E("BAL_OPEN=false;render()");t2=pg.inner_text('#balcard');check('$934.94' in t2 and '$682.39' in t2,'resumen cerrado: '+t2)
     # Reparto de cuentas sigue igual (misma fuente)
     E("()=>{tab='mov';render()}");pg.wait_for_timeout(200)
     bs=pg.inner_text('#bscard') if pg.locator('#bscard').count() else ''
@@ -69,7 +69,7 @@ with app(ROOT,state=state(),**PHONE) as pg:
     d.value.save_as('/tmp/v178.pdf');n=re.sub(r'\s+',' ',subprocess.run(['pdftotext','-layout','/tmp/v178.pdf','-'],capture_output=True,text=True).stdout)
     seg=n[n.find('Mis finanzas'):][:900]
     check('Cuentas de Tony (pendiente) $511.25' in seg and 'Por cobrar Tony' not in seg and 'Ya transferido a Tony' not in seg,'PDF Mis finanzas neto: '+seg)
-    check('Total a mi favor $864.94' in seg and 'Total que debo $682.39' in seg and '$182.55' in seg,'PDF totales: '+seg)
+    check('Total a mi favor $934.94' in seg and 'Total que debo $682.39' in seg and '$252.55' in seg,'PDF totales: '+seg)
     # Otros casos: el balance nunca cambia; cuentas = Pendiente; un cobro real a Tony no se pierde
     CASES=E("""()=>{const B=_v178.base,mk=(bills,tony,xfer,cob)=>{const m={income:[{id:'d',name:'Débito',amount:1000,role:'debit'}],cards:[{id:'k',name:'Visa',amount:50}],personal:[],
         bills:bills.map((a,i)=>({id:'b'+i,name:'B'+i,amount:a})),purchases:tony?[{id:'p',store:'X',date:'2026-12-03',total:tony*2,mode:'manual',who:['Yo','Tony'],shares:{Yo:tony,Tony:tony},method:'deb'}]:[],

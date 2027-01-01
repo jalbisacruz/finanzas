@@ -21,6 +21,8 @@ function flows(who,k){
   const m=S.months[k];if(!m)return [];const c=calc(m),out=[];
   if(who==='carlos'){
     if(c.carlosDue>0.005)out.push({from:'Carlos',to:'Yo',a:c.carlosDue,main:1});
+    // v208: con deuda de meses anteriores, el total que Carlos le pasa a Joe la incluye
+    if(window._v208){const ex=_v208.explainCarlos(k);if(ex&&ex.prev.length&&ex.tot>0.005){const t=out.find(x=>x.from==='Carlos'&&x.to==='Yo');if(t)t.a=ex.tot;else if(!out.some(x=>x.from==='Yo'&&x.to==='Carlos'))out.unshift({from:'Carlos',to:'Yo',a:ex.tot,main:1})}}
     else if(c.joeOwesCarlos>0.004)out.push({from:'Yo',to:'Carlos',a:c.joeOwesCarlos,main:1});
     const fl=window._v152&&typeof _v152.carlosFlows==='function'?_v152.carlosFlows(m):null;
     if(fl&&fl.toTony>0.004)out.push({from:'Carlos',to:'Tony',a:fl.toTony});

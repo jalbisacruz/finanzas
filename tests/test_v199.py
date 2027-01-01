@@ -97,7 +97,9 @@ with app(ROOT, state=ST, now='2026-12-26T10:00:00', width=390, height=900, new_l
     exp = E("""()=>{const ks=keys().filter(k=>k<=S.cur),y=ks.filter(k=>k.startsWith(S.cur.slice(0,4)));
       const t=a=>a.reduce((s,k)=>({i:s.i+earned(S.months[k]).total,g:s.g+spent(S.months[k]).total}),{i:0,g:0});
       const m=S.months[S.cur],c=calc(L());
-      return {mI:earned(m).total,mG:spent(m).total,y:t(y),a:t(ks),yk:y,ak:ks,bal:c.bal,money:c.money,debt:c.debt,
+      // v208: + lo que Carlos debe de meses anteriores al mes vivo
+      const all=keys(),prevC=all.slice(0,-1).reduce((s,k)=>s+Math.max(0,+calc(S.months[k]).carlosDue||0),0);
+      return {mI:earned(m).total,mG:spent(m).total,y:t(y),a:t(ks),yk:y,ak:ks,bal:r2(c.bal+prevC),money:r2(c.money+prevC),debt:c.debt,
         shared:spent(m).by['🛒 Comida/Supermercado']||0, inc:earned(m).by}}""")
     check(exp['yk'] == ['2026-11', '2026-12'] and exp['ak'] == ['2025-12', '2026-11', '2026-12'], f'meses ytd/all sin futuros: {exp}')
     near(exp['mI'], 3110, 'ingresos dic = 1100+1100+850+60 (sin cash back)')

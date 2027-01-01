@@ -64,8 +64,13 @@ function catRows(monthBy,cumBy,mTot){
 // Posición actual: mismas cifras que «Mi balance» de Hoy (calc del mes vivo)
 function position(){
   const live=typeof L==='function'?L():null;
-  const c=live?calc(live):{};
+  let c=live?calc(live):{};
   const liveK=(typeof keys==='function'?keys().at(-1):'')||'';
+  // v208: «Por cobrar Carlos» incluye lo pendiente de meses anteriores (misma fuente que Mi balance y Por hacer)
+  if(live&&typeof window!=='undefined'&&window._v208){
+    const Lg=_v208.pendingLedger('carlos',liveK);
+    if(Lg&&Lg.prev.length){const add=rr(Lg.tot-Lg.here);c={...c,carlosDue:Lg.tot,money:rr((+c.money||0)+add),bal:rr((+c.bal||0)+add)}}
+  }
   const A=[],P=[];
   A.push({k:'deb',label:tt('Débito, efectivo y cheques'),v:rr(c.inc)});
   let sav=0;

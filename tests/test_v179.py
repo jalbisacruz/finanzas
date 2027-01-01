@@ -40,7 +40,7 @@ with app(ROOT,state=state(),**PHONE) as pg:
     for k in ('calc','owesBy','bal','bs','xfer','tony','carlos'):
         check(A[k]==B[k],'%s sin cambios'%k)
     check(abs(B['xfer']-511.25)<0.005 and 'Pendiente $511.25' in B['bs'].replace('\n',' '),'Transferir y Reparto 511.25')
-    check('$511.25' in B['bal'] and '$182.55' in B['bal'],'Mi balance igual (v178)')
+    check('$511.25' in B['bal'] and '$252.55' in B['bal'],'Mi balance igual (v178; v208 suma $70.00 de Carlos de meses anteriores)')
     check(A['cards'].replace('owecard,','').replace(',owecard','')==B['cards'],'resto de Inicio igual y en el mismo orden: %s | %s'%(A['cards'],B['cards']))
     # varias vueltas por las pestañas + menú: no vuelve a salir, sin errores
     for t in ('mov','rep','cfg','cal','ini','ini'):

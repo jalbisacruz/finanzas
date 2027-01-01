@@ -36,6 +36,8 @@ const esc2=s=>typeof esc==='function'?esc(s):String(s??'').replace(/[&<>"]/g,c=>
 
 function creditEv(m){return ((m&&m.events)||[]).filter(e=>e&&e.type==='tonyCredit'&&+e.amount>0.004)}
 function prevCarlos(exceptK){
+  // v208: meses anteriores al mes pedido (cualquier año), no depende del mes seleccionado ni excluye el último mes
+  if(window._v208)return _v208.prevCarlos(exceptK);
   return (typeof prevPend==='function'?prevPend():[]).filter(p=>p.k!==exceptK&&p.c&&+p.c.carlosDue>0.005)
     .map(p=>({k:p.k,a:rr(p.c.carlosDue)}));
 }
@@ -49,7 +51,7 @@ function explainTony(k){
 function explainCarlos(k){
   const m=S.months[k];if(!m||typeof calc!=='function')return null;
   const here=rr(calc(m).carlosDue||0);
-  const prev=(k===(typeof S!=='undefined'?S.cur:k))?prevCarlos(k):[];
+  const prev=prevCarlos(k); // v208: según el mes del informe
   const tot=rr(here+sum(prev,p=>p.a));
   return {k,here,prev,tot};
 }

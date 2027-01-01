@@ -90,7 +90,7 @@ def estimates(pg):
 # YoWash 28/1 cubre jue 14 – mié 20 ene (nada programado). Walmart 28/1 cubre sáb 9 – vie 22 ene (solo sáb 9 – vie 15).
 def t1(pg):
     E = pg.evaluate
-    check(E('CODE_V') == 'v207', 'CODE_V v207')
+    check(E('CODE_V') >= 'v207', 'CODE_V >= v207')  # v208+
     check('v207.js' in pg.content(), 'index.html carga v207.js')
     check("'./v207.js'" in open(os.path.join(ROOT, 'sw.js')).read(), 'sw.js incluye v207.js')
     R = estimates(pg)
